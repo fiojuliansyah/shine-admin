@@ -28,7 +28,7 @@ class OnboardingController extends Controller
 
     /** Kolom wajib (ApplicantRequirements::PROFILE_FIELDS) per langkah. */
     private const STEP_FIELDS = [
-        1 => ['avatar_url', 'gender', 'birth_place', 'birth_date', 'mother_name', 'no_kk', 'last_education', 'marriage_status'],
+        1 => ['avatar_url', 'gender', 'birth_place', 'birth_date', 'mother_name', 'no_kk', 'npwp_number', 'last_education', 'marriage_status'],
         2 => ['address', 'current_address', 'living_with'],
         3 => ['height', 'weight', 'eye_condition', 'hearing'],
         4 => ['family_name', 'family_relation', 'family_phone', 'bank_name', 'account_name', 'account_number'],
@@ -146,7 +146,7 @@ class OnboardingController extends Controller
 
     private function saveDataDiri(Request $request, User $user): void
     {
-        IdentityRules::normalize($request, ['nik', 'no_kk']);
+        IdentityRules::normalize($request, ['nik', 'no_kk', 'npwp_number']);
 
         // Pas foto disimpan lebih dulu, terpisah dari kolom lain: file upload tidak bisa
         // dikembalikan browser setelah validasi gagal, jadi pelamar tidak perlu memilih ulang.
@@ -176,7 +176,7 @@ class OnboardingController extends Controller
             'last_education' => ['required', Rule::in(self::EDUCATIONS)],
             'marriage_status' => ['required', Rule::in(array_keys(self::MARRIAGE_STATUSES))],
             'no_kk' => ['required', 'digits:16'],
-            'npwp_number' => ['nullable', 'string', 'max:30'],
+            'npwp_number' => ['required', 'regex:/^(\d{15}|\d{16})$/'],
         ], IdentityRules::messages() + [
             'avatar.required' => 'Pas foto wajib diunggah.',
             'avatar.image' => 'Pas foto harus berupa gambar.',

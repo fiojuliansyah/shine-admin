@@ -36,6 +36,15 @@ class IdentityRules
         return ['nullable', 'digits:16'];
     }
 
+    /** No KK & NPWP wajib (profil pelamar). "sometimes": form lain di endpoint yang sama tidak mengirim field ini. */
+    public static function applicantKkNpwp(): array
+    {
+        return [
+            'no_kk' => ['sometimes', 'required', 'digits:16'],
+            'npwp_number' => ['sometimes', 'required', 'regex:/^(\d{15}|\d{16})$/'],
+        ];
+    }
+
     /**
      * Data rekening wajib (dibutuhkan penggajian). Memakai "sometimes" karena form profil
      * lain (data diri, kontak darurat) memakai endpoint yang sama tanpa mengirim field ini.
@@ -54,7 +63,10 @@ class IdentityRules
         return [
             'nik.required' => 'NIK KTP wajib diisi.',
             'nik.digits' => 'NIK KTP wajib 16 digit angka (tidak boleh lebih atau kurang).',
+            'no_kk.required' => 'No Kartu Keluarga wajib diisi.',
             'no_kk.digits' => 'No Kartu Keluarga wajib 16 digit angka.',
+            'npwp_number.required' => 'No NPWP wajib diisi.',
+            'npwp_number.regex' => 'No NPWP harus 15 digit (format lama) atau 16 digit (sama dengan NIK).',
             'bank_name.required' => 'Nama bank wajib diisi (dibutuhkan untuk penggajian).',
             'account_name.required' => 'Nama pemilik rekening wajib diisi (dibutuhkan untuk penggajian).',
             'account_number.required' => 'No rekening wajib diisi (dibutuhkan untuk penggajian).',

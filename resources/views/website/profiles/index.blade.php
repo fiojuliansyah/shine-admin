@@ -560,16 +560,18 @@
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label class="form-label">No Kartu Keluarga (KK)<span class="text-danger"> *</span></label>
-                                    <input type="text" name="no_kk" class="form-control"
+                                    <input type="text" name="no_kk" class="form-control" required
                                         inputmode="numeric" pattern="\d{16}" minlength="16" maxlength="16"
                                         title="No KK wajib 16 digit angka" value="{{ old('no_kk', $user->profile?->no_kk) }}">
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label class="form-label">No NPWP</label>
-                                    <input type="text" name="npwp_number" class="form-control"
-                                        value="{{ $user->profile?->npwp_number }}">
+                                    <label class="form-label">No NPWP<span class="text-danger"> *</span></label>
+                                    <input type="text" name="npwp_number" class="form-control" required
+                                        inputmode="numeric" maxlength="25" placeholder="15 atau 16 digit"
+                                        title="No NPWP 15 digit (lama) atau 16 digit (sama dengan NIK)"
+                                        value="{{ old('npwp_number', $user->profile?->npwp_number) }}">
                                 </div>
                             </div>
                             <div class="col-md-6">

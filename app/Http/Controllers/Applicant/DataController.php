@@ -611,8 +611,8 @@ class DataController extends Controller
     {
         $user = Auth::user();
 
-        IdentityRules::normalize($request, ['no_kk', 'account_number']);
-        $request->validate(['no_kk' => IdentityRules::kk()] + IdentityRules::bank(), IdentityRules::messages());
+        IdentityRules::normalize($request, ['no_kk', 'npwp_number', 'account_number']);
+        $request->validate(IdentityRules::applicantKkNpwp() + IdentityRules::bank(), IdentityRules::messages());
 
         $profileData = $request->only([
             'no_kk',

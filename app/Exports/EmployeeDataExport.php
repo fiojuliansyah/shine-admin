@@ -85,7 +85,7 @@ class EmployeeDataExport extends DefaultValueBinder implements FromQuery, WithCo
             $user->email,
             $user->phone,
             $profile->mother_name,
-            $role?->code ?? $role?->name,
+            $role?->name, // nama jabatan (bukan kode), agar mudah dibaca & di-import ulang
             $user->site?->name,
             $user->site?->area,
             $profile->birth_place,

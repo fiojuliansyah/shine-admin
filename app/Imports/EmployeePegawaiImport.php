@@ -196,14 +196,18 @@ class EmployeePegawaiImport implements WithHeadingRow
                 $this->created++;
             }
 
-            $role = Role::where('guard_name', 'web')
-                ->where(fn ($q) => $q->where('code', $item['role_code'])->orWhere('name', $item['role_code']))
-                ->first();
+            // Kolom JABATAN berisi NAMA jabatan (tidak peka huruf besar/kecil & spasi).
+            // Kode jabatan tetap diterima untuk file lama.
+            $roleInput = trim(preg_replace('/\s+/', ' ', $item['role_code']));
+            $role = Role::where('guard_name', 'web')->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($roleInput)])->first()
+                ?? Role::where('guard_name', 'web')->whereRaw('UPPER(TRIM(code)) = ?', [mb_strtoupper($roleInput)])->first();
 
             if (! $role) {
+                // Jabatan baru: kode mengikuti pola bawaan penomoran (3 huruf awal nama),
+                // bisa diubah di menu Role bila perlu.
                 $role = Role::create([
-                    'name' => $item['role_code'],
-                    'code' => strtoupper($item['role_code']),
+                    'name' => $roleInput,
+                    'code' => strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $roleInput) ?: 'XX', 0, 3)),
                     'guard_name' => 'web',
                 ]);
                 $this->rolesCreated++;

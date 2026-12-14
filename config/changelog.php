@@ -13,6 +13,15 @@
 
 return [
     [
+        'version' => '2026.12.16',
+        'date' => '2026-12-16',
+        'title' => 'No KK & NPWP wajib, jabatan pakai nama',
+        'items' => [
+            ['type' => 'improve', 'text' => 'No KK dan No NPWP wajib diisi di profil pelamar dan wizard Lengkapi Profil (NPWP 15 digit lama atau 16 digit baru).'],
+            ['type' => 'improve', 'text' => 'Export & Import Data Pegawai memakai Nama Jabatan, bukan kode jabatan (file lama berisi kode tetap bisa di-import).'],
+        ],
+    ],
+    [
         'version' => '2026.12.15',
         'date' => '2026-12-15',
         'title' => 'Support Ticket',

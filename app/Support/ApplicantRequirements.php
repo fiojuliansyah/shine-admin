@@ -19,6 +19,7 @@ class ApplicantRequirements
         'birth_date' => 'Tanggal Lahir',
         'mother_name' => 'Nama Ibu Kandung',
         'no_kk' => 'No Kartu Keluarga',
+        'npwp_number' => 'No NPWP',
         'last_education' => 'Pendidikan Terakhir',
         'marriage_status' => 'Status Pernikahan',
         'living_with' => 'Status Tempat Tinggal',
