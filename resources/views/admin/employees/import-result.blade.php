@@ -36,6 +36,17 @@
             </div>
         </div>
 
+        @if (($conflictCount ?? 0) > 0)
+            <div class="alert alert-warning d-flex align-items-start">
+                <i class="ti ti-arrows-diff fs-4 me-2"></i>
+                <div>
+                    <strong>{{ $conflictCount }} baris bentrok</strong> dengan akun yang sudah ada sudah disimpan ke
+                    <a href="{{ route('data-validations.index') }}" class="fw-semibold">menu Validasi Data</a>
+                    dan bisa ditinjau sekarang, tanpa menunggu file diperbaiki.
+                </div>
+            </div>
+        @endif
+
         <div class="card border-0 shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">Daftar Data yang Bermasalah</h5>

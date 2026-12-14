@@ -53,6 +53,15 @@ class AppServiceProvider extends ServiceProvider
                 $view->with('sidebarStatuses', once(fn () => Status::withCount([
                     'applicants as pending_count' => fn ($q) => $q->whereNull('done'),
                 ])->get()));
+                // Data bentrok import yang menunggu ditinjau (menu Validasi Data)
+                $view->with('pendingConflictsCount', once(function () {
+                    try {
+                        return \App\Models\DataConflict::where('status', 'pending')->count();
+                    } catch (\Throwable $e) {
+                        return 0; // tabel belum di-migrate
+                    }
+                }));
+
                 // Tiket support yang belum selesai: pengelola melihat semua, admin lain tiketnya sendiri
                 $view->with('openTicketsCount', once(function () {
                     if (! Auth::check()) {

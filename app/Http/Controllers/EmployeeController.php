@@ -253,10 +253,21 @@ class EmployeeController extends Controller
         $state['totalRows'] = $import->totalRows;
         $state['seenNiks'] = $import->seenNiks;
         $state['seenEmails'] = $import->seenEmails;
+        $state['conflicts'] = array_merge($state['conflicts'] ?? [], $import->conflicts);
+        $state['invalidRows'] = array_merge($state['invalidRows'] ?? [], $import->invalidRows);
         Cache::put($key, $state, now()->addHours(2));
 
         $next = $offset + self::IMPORT_CHUNK;
         $done = $next >= count($state['rows']);
+
+        // Bentrok langsung disimpan ke menu Validasi Data begitu validasi selesai,
+        // tidak menunggu import (tetap tersimpan walau file masih punya error lain).
+        if ($done && empty($state['conflictsSaved'])) {
+            $state['conflictsSaved'] = true;
+            $state['conflictsStored'] = $this->storeConflicts($state['conflicts'] ?? [], $state['fileName'])
+                + $this->storeInvalidRows($state['invalidRows'] ?? [], $state['fileName']);
+            Cache::put($key, $state, now()->addHours(2));
+        }
 
         return response()->json([
             'phase' => 'validate',
@@ -265,6 +276,8 @@ class EmployeeController extends Controller
             'done' => $done,
             'errorCount' => count($state['rowErrors']),
             'validRows' => count($state['prepared']),
+            'conflictCount' => count($state['conflicts'] ?? []),
+            'invalidCount' => count($state['invalidRows'] ?? []),
         ]);
     }
 
@@ -282,9 +295,7 @@ class EmployeeController extends Controller
             return response()->json(['message' => 'Sesi import kedaluwarsa. Silakan upload ulang.'], 410);
         }
 
-        if ($state['rowErrors']) {
-            return response()->json(['message' => 'Terdapat data yang tidak valid.'], 422);
-        }
+        // Baris error tidak menghentikan import: sudah disimpan ke menu Validasi Data.
 
         $offset = $request->integer('offset');
         $slice = array_slice($state['prepared'], $offset, self::IMPORT_CHUNK);
@@ -301,6 +312,7 @@ class EmployeeController extends Controller
         $next = $offset + self::IMPORT_CHUNK;
         $done = $next >= count($state['prepared']);
 
+        $conflictCount = count($state['conflicts'] ?? []) + count($state['invalidRows'] ?? []);
         if ($done) {
             $request->session()->forget('employee_import_result');
             Cache::forget($key);
@@ -315,7 +327,72 @@ class EmployeeController extends Controller
             'updated' => $state['updated'],
             'sitesCreated' => $state['sitesCreated'],
             'rolesCreated' => $state['rolesCreated'],
+            'conflicts' => $conflictCount,
+            'conflictsUrl' => route('data-validations.index'),
         ]);
+    }
+
+    /**
+     * Simpan baris bentrok ke tabel data_conflicts (menu Validasi Data).
+     * Bentrok yang masih menunggu untuk orang yang sama (email + NIK Karyawan) diperbarui,
+     * bukan dibuat dobel, agar upload ulang file yang sama tidak menumpuk data.
+     */
+    private function storeConflicts(array $conflicts, ?string $fileName): int
+    {
+        foreach ($conflicts as $conflict) {
+            \App\Models\DataConflict::updateOrCreate(
+                [
+                    'status' => 'pending',
+                    'type' => $conflict['type'],
+                    'email' => $conflict['item']['email'],
+                    'employee_nik' => $conflict['item']['nik'],
+                ],
+                [
+                    'source' => 'import_pegawai',
+                    'file_name' => $fileName,
+                    'row_number' => $conflict['row'],
+                    'employee_name' => $conflict['item']['name'],
+                    'payload' => $conflict['item'],
+                    'email_user_id' => $conflict['email_user_id'],
+                    'nik_user_id' => $conflict['nik_user_id'],
+                    'message' => $conflict['message'],
+                    'created_by' => auth()->id(),
+                ]
+            );
+        }
+
+        return count($conflicts);
+    }
+
+    /**
+     * Simpan baris dengan error format ke menu Validasi Data (diperbaiki & diimport dari sana).
+     * Upload ulang file yang sama memperbarui entri baris yang sama (bukan dobel).
+     */
+    private function storeInvalidRows(array $rows, ?string $fileName): int
+    {
+        foreach ($rows as $row) {
+            \App\Models\DataConflict::updateOrCreate(
+                [
+                    'status' => 'pending',
+                    'type' => 'invalid',
+                    'file_name' => $fileName,
+                    'row_number' => $row['row'],
+                ],
+                [
+                    'source' => 'import_pegawai',
+                    'employee_name' => $row['name'] ?: null,
+                    'employee_nik' => $row['nik'] ?: null,
+                    'email' => $row['email'] ?: null,
+                    'payload' => ['data' => $row['data'], 'errors' => $row['errors']],
+                    'email_user_id' => null,
+                    'nik_user_id' => null,
+                    'message' => implode('; ', array_column($row['errors'], 'message')),
+                    'created_by' => auth()->id(),
+                ]
+            );
+        }
+
+        return count($rows);
     }
 
     public function importStoreResult(Request $request)
@@ -330,6 +407,7 @@ class EmployeeController extends Controller
         }
 
         $request->session()->put('employee_import_result', [
+            'conflictCount' => count($state['conflicts'] ?? []) + count($state['invalidRows'] ?? []),
             'rowErrors' => $state['rowErrors'],
             'totalRows' => $state['totalRows'],
             'fileName' => $state['fileName'],

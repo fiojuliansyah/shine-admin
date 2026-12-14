@@ -68,8 +68,8 @@
                             <li class="mb-2">Jabatan akan dibuat otomatis jika belum ada.</li>
                             <li class="mb-2">Pegawai yang sudah ada dicocokkan dari <strong>Email</strong>, lalu <strong>NIK Karyawan</strong>. Sel yang <strong>kosong tidak menghapus</strong> data yang sudah ada.</li>
                             <li class="mb-2">Hanya jabatan yang diganti; akses admin (dashboard) pegawai tetap dipertahankan.</li>
-                            <li class="mb-2">Baris ditolak bila NIK Karyawan / Email muncul dua kali di file, dipakai akun lain, atau Email & NIK menunjuk ke dua akun berbeda.</li>
-                            <li class="mb-2">Status kosong dianggap <strong>ACTIVE</strong>; isi <strong>RESIGN</strong> untuk pegawai resign.</li>
+                            <li class="mb-2">Baris yang valid <strong>langsung diimport</strong>. Baris yang error (format salah, NIK/Email ganda di file, bentrok dengan akun lain) masuk ke menu <a href="{{ route('data-validations.index') }}">Validasi Data</a> untuk diperbaiki.</li>
+                            <li class="mb-2">Isi <strong>RESIGN</strong> untuk pegawai resign. Status kosong: pegawai baru dianggap <strong>ACTIVE</strong>, pegawai lama tidak diubah.</li>
                             <li class="mb-2">Tanggal menggunakan format <strong>dd-mm-yyyy</strong>.</li>
                             <li>Manager diisi bebas (nama/NIK/email), disimpan pada profil pegawai.</li>
                         </ul>
@@ -143,7 +143,7 @@
                 const data = await post(routes.validate, fd);
                 offset = data.offset;
                 setBar(total ? (offset / total) * 50 : 50);
-                detail.textContent = `Diperiksa ${offset}/${total} baris • ${data.errorCount} error`;
+                detail.textContent = `Diperiksa ${offset}/${total} baris • ${data.validRows} valid • ${data.errorCount ? (data.invalidCount || 0) + ' error' : '0 error'} • ${data.conflictCount || 0} bentrok`;
                 if (data.done) return data;
             }
         }
@@ -186,16 +186,6 @@
 
                 const validate = await runValidate(up.token, up.total);
 
-                if (validate.errorCount > 0) {
-                    label.textContent = 'Ditemukan kesalahan';
-                    detail.textContent = `${validate.errorCount} error ditemukan. Mengalihkan ke laporan...`;
-                    const fd2 = new FormData();
-                    fd2.append('token', up.token);
-                    const r = await post(routes.storeResult, fd2);
-                    window.location.href = r.redirect;
-                    return;
-                }
-
                 const result = await runPersist(up.token, validate.validRows);
                 setBar(100);
                 bar.classList.add('bg-success');
@@ -204,6 +194,15 @@
                 if (result.sitesCreated) msg += `, ${result.sitesCreated} site baru`;
                 if (result.rolesCreated) msg += `, ${result.rolesCreated} jabatan baru`;
                 detail.textContent = msg + '.';
+                if (result.conflicts) {
+                    // Baris bentrok tidak diimport; diselesaikan di menu Validasi Data
+                    const link = document.createElement('div');
+                    link.className = 'alert alert-warning mt-3 mb-0 small';
+                    link.innerHTML = `<i class="ti ti-alert-triangle me-1"></i><strong>${result.conflicts} baris</strong> belum diimport karena ` +
+                        `data tidak valid atau bentrok dengan akun yang sudah ada. ` +
+                        `<a href="${result.conflictsUrl}" class="fw-semibold">Perbaiki di menu Validasi Data</a>.`;
+                    detail.after(link);
+                }
             } catch (err) {
                 fail(err.message);
             }

@@ -13,6 +13,17 @@
 
 return [
     [
+        'version' => '2026.12.17',
+        'date' => '2026-12-17',
+        'title' => 'Menu Validasi Data',
+        'items' => [
+            ['type' => 'new', 'text' => 'Import Data Pegawai: baris yang valid langsung diimport; baris yang tidak valid atau bentrok dengan akun yang sudah ada masuk ke menu Validasi Data.'],
+            ['type' => 'new', 'text' => 'Baris tidak valid diperbaiki langsung di menu Validasi Data (kolom bermasalah ditandai), lalu Validasi Ulang & Import.'],
+            ['type' => 'new', 'text' => 'Tampilan sandingan Data File vs Akun Pemilik Email vs Akun Pemilik NIK, dengan penanda kolom yang berbeda; data file bisa diubah sebelum diterapkan.'],
+            ['type' => 'new', 'text' => 'Penyelesaian: gabungkan akun dobel, lepaskan NIK dari akun yang salah, terapkan ke akun tertentu, buat akun baru, atau abaikan — dengan saran otomatis.'],
+        ],
+    ],
+    [
         'version' => '2026.12.16',
         'date' => '2026-12-16',
         'title' => 'No KK & NPWP wajib, jabatan pakai nama, import pegawai lebih aman',

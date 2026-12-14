@@ -57,8 +57,11 @@
                         </li>
                         <li class="submenu">
                             <a href="javascript:void(0);"
-                                class="{{ Route::is(['employees.index', 'employees.company', 'employees.import.form']) ? 'active subdrop' : '' }}">
+                                class="{{ Route::is(['employees.index', 'employees.company', 'employees.import.form', 'data-validations.*']) ? 'active subdrop' : '' }}">
                                 <i class="ti ti-id-badge"></i><span>Data Pegawai</span>
+                                @if (($pendingConflictsCount ?? 0) > 0)
+                                    <span class="badge badge-xs rounded-pill bg-warning ms-auto me-2" style="color: white">{{ $pendingConflictsCount }}</span>
+                                @endif
                                 <span class="menu-arrow"></span>
                             </a>
                             <ul>
@@ -69,6 +72,14 @@
                                 <li>
                                     <a href="{{ route('employees.import.form') }}"
                                         class="{{ Route::is('employees.import.form') ? 'active' : '' }}">Import Data Pegawai</a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('data-validations.index') }}"
+                                        class="{{ Route::is('data-validations.*') ? 'active' : '' }}">Validasi Data
+                                        @if (($pendingConflictsCount ?? 0) > 0)
+                                            <span class="badge badge-xs rounded-pill bg-warning" style="color: white">{{ $pendingConflictsCount }}</span>
+                                        @endif
+                                    </a>
                                 </li>
                                 @foreach(\App\Models\Company::orderBy('name')->get() as $__company)
                                 <li>

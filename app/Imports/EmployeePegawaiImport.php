@@ -28,6 +28,15 @@ class EmployeePegawaiImport implements WithHeadingRow
 
     public array $seenEmails = [];
 
+    /**
+     * Baris yang bentrok dengan akun yang sudah ada. Tidak menggagalkan import; disimpan ke
+     * menu Validasi Data untuk diputuskan admin (lihat DataConflict).
+     */
+    public array $conflicts = [];
+
+    /** Baris dengan error format (data mentah + daftar error) -> menu Validasi Data. */
+    public array $invalidRows = [];
+
     public int $totalRows = 0;
 
     private const HEADERS = [
@@ -47,6 +56,9 @@ class EmployeePegawaiImport implements WithHeadingRow
     public function collection(\Illuminate\Support\Collection $rows): void
     {
         $prepared = $this->validateRows($rows);
+        foreach ($this->conflicts as $c) {
+            $this->addError($c['row'], $c['item']['name'], $c['field'], $c['message']);
+        }
         if (! $this->rowErrors) {
             $this->persist($prepared);
         }
@@ -157,18 +169,24 @@ class EmployeePegawaiImport implements WithHeadingRow
 
             // Bentrok dengan akun yang sudah ada
             $matchedUserId = null;
+            $conflict = null;
             if ($nik !== '' && $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 [$matchedUserId, $conflict] = $this->matchExistingUser($email, $nik, $ktp, $name);
-                if ($conflict) {
-                    $this->addError($line, $who, $conflict['field'], $conflict['message']);
-                }
             }
 
             if (count($this->rowErrors) > $errorsBefore) {
+                $this->invalidRows[] = [
+                    'row' => $line,
+                    'name' => $name,
+                    'nik' => $nik,
+                    'email' => $email,
+                    'data' => $data,
+                    'errors' => array_values(array_slice($this->rowErrors, $errorsBefore)),
+                ];
                 continue;
             }
 
-            $prepared[] = [
+            $item = [
                 'user_id' => $matchedUserId,
                 'data' => $data,
                 'dates' => $dates,
@@ -179,6 +197,14 @@ class EmployeePegawaiImport implements WithHeadingRow
                 'project' => $project,
                 'role_code' => $roleCode,
             ];
+
+            if ($conflict) {
+                // Bukan error: dipindah ke menu Validasi Data, baris lain tetap diimport.
+                $this->conflicts[] = $conflict + ['row' => $line, 'item' => $item];
+                continue;
+            }
+
+            $prepared[] = $item;
         }
 
         return $prepared;
@@ -203,11 +229,14 @@ class EmployeePegawaiImport implements WithHeadingRow
 
             // Akun yang dimaksud sudah ditentukan saat validasi (email lalu NIK Karyawan).
             // Jalur tanpa validasi chunk (collection()) mencocokkan ulang dengan aturan yang sama.
-            $user = ! empty($item['user_id'])
-                ? User::find($item['user_id'])
-                : User::find($this->matchExistingUser(
+            // force_new: admin memilih "buat akun baru" di menu Validasi Data.
+            $user = match (true) {
+                ! empty($item['force_new']) => null,
+                ! empty($item['user_id']) => User::find($item['user_id']),
+                default => User::find($this->matchExistingUser(
                     $item['email'], $item['nik'], $this->digits($data['no_nik_ktp'] ?? null), $item['name']
-                )[0]);
+                )[0]),
+            };
 
             $payload = [
                 'name' => $item['name'],
@@ -336,7 +365,8 @@ class EmployeePegawaiImport implements WithHeadingRow
         $byNik = User::whereRaw('UPPER(TRIM(employee_nik)) = ?', [mb_strtoupper($nik)])->first(['id', 'name', 'email', 'employee_nik', 'nik']);
 
         if ($byEmail && $byNik && $byEmail->id !== $byNik->id) {
-            return [null, ['field' => 'EMAIL / NIK KARYAWAN', 'message' =>
+            return [null, ['type' => 'email_nik_split', 'field' => 'EMAIL / NIK KARYAWAN',
+                'email_user_id' => $byEmail->id, 'nik_user_id' => $byNik->id, 'message' =>
                 "EMAIL {$email} milik akun {$byEmail->name}, sedangkan NIK Karyawan {$nik} milik akun {$byNik->name} (dua akun berbeda)"]];
         }
 
@@ -345,7 +375,8 @@ class EmployeePegawaiImport implements WithHeadingRow
         if ($byEmail && ! $byNik && filled($byEmail->employee_nik)
             && mb_strtoupper(trim($byEmail->employee_nik)) !== mb_strtoupper($nik)
             && ! $this->isSamePerson($byEmail, $ktp, $name)) {
-            return [null, ['field' => 'EMAIL', 'message' =>
+            return [null, ['type' => 'email_taken', 'field' => 'EMAIL',
+                'email_user_id' => $byEmail->id, 'nik_user_id' => null, 'message' =>
                 "EMAIL {$email} sudah dipakai akun lain ({$byEmail->name}, NIK Karyawan {$byEmail->employee_nik}); nama & NIK KTP berbeda"]];
         }
 
