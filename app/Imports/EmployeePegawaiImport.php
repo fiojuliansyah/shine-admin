@@ -158,7 +158,7 @@ class EmployeePegawaiImport implements WithHeadingRow
             // Bentrok dengan akun yang sudah ada
             $matchedUserId = null;
             if ($nik !== '' && $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                [$matchedUserId, $conflict] = $this->matchExistingUser($email, $nik);
+                [$matchedUserId, $conflict] = $this->matchExistingUser($email, $nik, $ktp, $name);
                 if ($conflict) {
                     $this->addError($line, $who, $conflict['field'], $conflict['message']);
                 }
@@ -205,7 +205,9 @@ class EmployeePegawaiImport implements WithHeadingRow
             // Jalur tanpa validasi chunk (collection()) mencocokkan ulang dengan aturan yang sama.
             $user = ! empty($item['user_id'])
                 ? User::find($item['user_id'])
-                : User::find($this->matchExistingUser($item['email'], $item['nik'])[0]);
+                : User::find($this->matchExistingUser(
+                    $item['email'], $item['nik'], $this->digits($data['no_nik_ktp'] ?? null), $item['name']
+                )[0]);
 
             $payload = [
                 'name' => $item['name'],
@@ -292,6 +294,17 @@ class EmployeePegawaiImport implements WithHeadingRow
         }
     }
 
+    /** Akun lama dianggap orang yang sama bila NIK KTP atau namanya cocok dengan baris file. */
+    private function isSamePerson(User $user, string $ktp, string $name): bool
+    {
+        $oldNik = preg_replace('/\D/', '', (string) $user->employee_nik);
+        $userKtp = preg_replace('/\D/', '', (string) $user->nik);
+        $normalize = fn ($v) => preg_replace('/[^A-Z]/', '', mb_strtoupper((string) $v));
+
+        return ($ktp !== '' && ($oldNik === $ktp || $userKtp === $ktp))
+            || ($name !== '' && $normalize($user->name) === $normalize($name));
+    }
+
     /** Buang nilai kosong (null / '') agar sel kosong di file tidak menghapus data lama. */
     private function filled(array $values): array
     {
@@ -317,19 +330,23 @@ class EmployeePegawaiImport implements WithHeadingRow
      *
      * @return array{0: ?int, 1: ?array{field: string, message: string}}
      */
-    private function matchExistingUser(string $email, string $nik): array
+    private function matchExistingUser(string $email, string $nik, string $ktp = '', string $name = ''): array
     {
-        $byEmail = User::where('email', $email)->first(['id', 'name', 'email', 'employee_nik']);
-        $byNik = User::whereRaw('UPPER(TRIM(employee_nik)) = ?', [mb_strtoupper($nik)])->first(['id', 'name', 'email', 'employee_nik']);
+        $byEmail = User::where('email', $email)->first(['id', 'name', 'email', 'employee_nik', 'nik']);
+        $byNik = User::whereRaw('UPPER(TRIM(employee_nik)) = ?', [mb_strtoupper($nik)])->first(['id', 'name', 'email', 'employee_nik', 'nik']);
 
         if ($byEmail && $byNik && $byEmail->id !== $byNik->id) {
             return [null, ['field' => 'EMAIL / NIK KARYAWAN', 'message' =>
                 "EMAIL {$email} milik akun {$byEmail->name}, sedangkan NIK Karyawan {$nik} milik akun {$byNik->name} (dua akun berbeda)"]];
         }
 
-        if ($byEmail && ! $byNik && filled($byEmail->employee_nik) && mb_strtoupper(trim($byEmail->employee_nik)) !== mb_strtoupper($nik)) {
+        // Email cocok tapi NIK Karyawan di akun berbeda: tetap di-update (NIK Karyawan diganti)
+        // bila jelas orang yang sama. Data lama sering menyimpan NIK KTP di kolom NIK Karyawan.
+        if ($byEmail && ! $byNik && filled($byEmail->employee_nik)
+            && mb_strtoupper(trim($byEmail->employee_nik)) !== mb_strtoupper($nik)
+            && ! $this->isSamePerson($byEmail, $ktp, $name)) {
             return [null, ['field' => 'EMAIL', 'message' =>
-                "EMAIL {$email} sudah dipakai akun lain ({$byEmail->name}, NIK Karyawan {$byEmail->employee_nik})"]];
+                "EMAIL {$email} sudah dipakai akun lain ({$byEmail->name}, NIK Karyawan {$byEmail->employee_nik}); nama & NIK KTP berbeda"]];
         }
 
         return [($byEmail ?? $byNik)?->id, null];
