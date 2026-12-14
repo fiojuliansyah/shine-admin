@@ -242,12 +242,17 @@ class EmployeeController extends Controller
         $import = new EmployeePegawaiImport;
         $import->totalRows = $state['totalRows'];
         $import->rowErrors = $state['rowErrors'];
+        // NIK & email yang sudah muncul di chunk sebelumnya (deteksi duplikat di seluruh file)
+        $import->seenNiks = $state['seenNiks'] ?? [];
+        $import->seenEmails = $state['seenEmails'] ?? [];
 
         $prepared = $import->validateRows($slice);
 
         $state['prepared'] = array_merge($state['prepared'], $prepared);
         $state['rowErrors'] = $import->rowErrors;
         $state['totalRows'] = $import->totalRows;
+        $state['seenNiks'] = $import->seenNiks;
+        $state['seenEmails'] = $import->seenEmails;
         Cache::put($key, $state, now()->addHours(2));
 
         $next = $offset + self::IMPORT_CHUNK;

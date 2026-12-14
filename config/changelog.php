@@ -15,8 +15,11 @@ return [
     [
         'version' => '2026.12.16',
         'date' => '2026-12-16',
-        'title' => 'No KK & NPWP wajib, jabatan pakai nama',
+        'title' => 'No KK & NPWP wajib, jabatan pakai nama, import pegawai lebih aman',
         'items' => [
+            ['type' => 'fix', 'text' => 'Import Data Pegawai: sel kosong tidak lagi menghapus data pegawai yang sudah ada; akses admin tidak ikut hilang saat jabatan diganti.'],
+            ['type' => 'improve', 'text' => 'Import Data Pegawai menolak baris dengan NIK/Email ganda di file, NIK/Email milik akun lain, atau Email & NIK yang menunjuk ke dua akun berbeda; pencocokan berdasarkan nama saja dihapus.'],
+            ['type' => 'fix', 'text' => 'Jenis kelamin hasil import ("LAKI - LAKI") kini terbaca dan tersimpan sama dengan pilihan di form profil.'],
             ['type' => 'improve', 'text' => 'No KK dan No NPWP wajib diisi di profil pelamar dan wizard Lengkapi Profil (NPWP 15 digit lama atau 16 digit baru).'],
             ['type' => 'improve', 'text' => 'Export & Import Data Pegawai memakai Nama Jabatan, bukan kode jabatan (file lama berisi kode tetap bisa di-import).'],
         ],

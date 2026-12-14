@@ -23,6 +23,11 @@ class EmployeePegawaiImport implements WithHeadingRow
 
     public array $rowErrors = [];
 
+    /** NIK Karyawan / email yang sudah muncul di file => nomor baris (lintas chunk, disimpan di cache import). */
+    public array $seenNiks = [];
+
+    public array $seenEmails = [];
+
     public int $totalRows = 0;
 
     private const HEADERS = [
@@ -133,11 +138,38 @@ class EmployeePegawaiImport implements WithHeadingRow
                 $dates[$key] = $this->date($data[$key] ?? null);
             }
 
+            // Duplikat di dalam file (seluruh file, bukan hanya chunk ini)
+            if ($nik !== '') {
+                $key = mb_strtoupper($nik);
+                if (isset($this->seenNiks[$key])) {
+                    $this->addError($line, $who, 'NIK KARYAWAN', "NIK Karyawan {$nik} juga ada di baris {$this->seenNiks[$key]}");
+                } else {
+                    $this->seenNiks[$key] = $line;
+                }
+            }
+            if ($email !== '') {
+                if (isset($this->seenEmails[$email])) {
+                    $this->addError($line, $who, 'EMAIL', "EMAIL {$email} juga ada di baris {$this->seenEmails[$email]}");
+                } else {
+                    $this->seenEmails[$email] = $line;
+                }
+            }
+
+            // Bentrok dengan akun yang sudah ada
+            $matchedUserId = null;
+            if ($nik !== '' && $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                [$matchedUserId, $conflict] = $this->matchExistingUser($email, $nik);
+                if ($conflict) {
+                    $this->addError($line, $who, $conflict['field'], $conflict['message']);
+                }
+            }
+
             if (count($this->rowErrors) > $errorsBefore) {
                 continue;
             }
 
             $prepared[] = [
+                'user_id' => $matchedUserId,
                 'data' => $data,
                 'dates' => $dates,
                 'name' => $name,
@@ -169,6 +201,12 @@ class EmployeePegawaiImport implements WithHeadingRow
                 $site->update(['area' => $area]);
             }
 
+            // Akun yang dimaksud sudah ditentukan saat validasi (email lalu NIK Karyawan).
+            // Jalur tanpa validasi chunk (collection()) mencocokkan ulang dengan aturan yang sama.
+            $user = ! empty($item['user_id'])
+                ? User::find($item['user_id'])
+                : User::find($this->matchExistingUser($item['email'], $item['nik'])[0]);
+
             $payload = [
                 'name' => $item['name'],
                 'email' => $item['email'],
@@ -179,16 +217,9 @@ class EmployeePegawaiImport implements WithHeadingRow
                 'is_employee' => 1,
             ];
 
-            $user = User::where('email', $item['email'])->first()
-                ?? User::where('employee_nik', $item['nik'])->first()
-                ?? User::where('name', $item['name'])->whereNull('email')->first();
-
-            if ($user && User::where('employee_nik', $item['nik'])->where('id', '!=', $user->id)->exists()) {
-                unset($payload['employee_nik']);
-            }
-
             if ($user) {
-                $user->fill($payload)->save();
+                // Sel kosong tidak menimpa data yang sudah ada.
+                $user->fill($this->filled($payload))->save();
                 $this->updated++;
             } else {
                 $payload['password'] = Hash::make(Str::random(12));
@@ -213,37 +244,95 @@ class EmployeePegawaiImport implements WithHeadingRow
                 $this->rolesCreated++;
             }
 
-            $user->syncRoles([$role]);
+            // Hanya jabatan yang diganti; role admin (akses dashboard) tetap dipertahankan.
+            $user->syncRoles($user->roles->filter(fn ($r) => $this->isAdminRole($r))->push($role)->unique('id')->values());
 
-            $isResign = strtoupper($this->str($data['status'] ?? '')) === 'RESIGN';
+            $profile = Profile::firstOrNew(['user_id' => $user->id]);
+            $isNewProfile = ! $profile->exists;
 
-            Profile::updateOrCreate(
-                ['user_id' => $user->id],
-                [
-                    'employment_status' => $isResign ? 'RESIGN' : 'ACTIVE',
-                    'mother_name' => $this->str($data['nama_ibu_kandung'] ?? null) ?: null,
-                    'birth_place' => $this->str($data['tempat_lahir'] ?? null) ?: null,
-                    'birth_date' => $item['dates']['tanggal_lahir'],
-                    'gender' => $this->normalizeGender($data['jenis_kelamin'] ?? null),
-                    'npwp_number' => $this->str($data['no_npwp'] ?? null) ?: null,
-                    'no_kk' => $this->digits($data['no_kk'] ?? null) ?: null,
-                    'address' => $this->str($data['alamat_ktp'] ?? null) ?: null,
-                    'religion' => $this->str($data['agama'] ?? null) ?: null,
-                    'marriage_status' => $this->str($data['status_pernikahan'] ?? null) ?: null,
-                    'manager' => $this->str($data['manager'] ?? null) ?: null,
-                    'join_date' => $item['dates']['join_date'],
-                    'end_date' => $item['dates']['end_date'],
-                    'mutation_date' => $item['dates']['tgl_mutasi'],
-                    'resign_date' => $isResign ? ($item['dates']['tgl_resign'] ?: now()->toDateString()) : $item['dates']['tgl_resign'],
-                    'account_number' => $this->str($data['no_rekening'] ?? null) ?: null,
-                    'bank_name' => $this->str($data['nama_bank'] ?? null) ?: null,
-                    'account_name' => $this->str($data['nama_rekenig'] ?? null) ?: null,
-                    'bpjs_tk_number' => $this->str($data['no_bpjs_tk'] ?? null) ?: null,
-                    'bpjs_kes_number' => $this->str($data['no_bpjs_kes'] ?? null) ?: null,
-                    'keterangan' => $this->str($data['keterangan'] ?? null) ?: null,
-                ]
-            );
+            $profileData = [
+                'mother_name' => $this->str($data['nama_ibu_kandung'] ?? null) ?: null,
+                'birth_place' => $this->str($data['tempat_lahir'] ?? null) ?: null,
+                'birth_date' => $item['dates']['tanggal_lahir'],
+                'gender' => $this->normalizeGender($data['jenis_kelamin'] ?? null),
+                'npwp_number' => $this->str($data['no_npwp'] ?? null) ?: null,
+                'no_kk' => $this->digits($data['no_kk'] ?? null) ?: null,
+                'address' => $this->str($data['alamat_ktp'] ?? null) ?: null,
+                'religion' => $this->str($data['agama'] ?? null) ?: null,
+                'marriage_status' => $this->str($data['status_pernikahan'] ?? null) ?: null,
+                'manager' => $this->str($data['manager'] ?? null) ?: null,
+                'join_date' => $item['dates']['join_date'],
+                'end_date' => $item['dates']['end_date'],
+                'mutation_date' => $item['dates']['tgl_mutasi'],
+                'account_number' => $this->str($data['no_rekening'] ?? null) ?: null,
+                'bank_name' => $this->str($data['nama_bank'] ?? null) ?: null,
+                'account_name' => $this->str($data['nama_rekenig'] ?? null) ?: null,
+                'bpjs_tk_number' => $this->str($data['no_bpjs_tk'] ?? null) ?: null,
+                'bpjs_kes_number' => $this->str($data['no_bpjs_kes'] ?? null) ?: null,
+                'keterangan' => $this->str($data['keterangan'] ?? null) ?: null,
+            ];
+            // Profil yang sudah ada: hanya kolom yang diisi di file yang diperbarui.
+            $profile->fill($isNewProfile ? $profileData : $this->filled($profileData));
+
+            // Status kerja: RESIGN / aktif hanya diubah bila kolom STATUS diisi.
+            $status = strtoupper($this->str($data['status'] ?? ''));
+            $resignDate = $item['dates']['tgl_resign'];
+            if ($status === 'RESIGN') {
+                $profile->employment_status = 'RESIGN';
+                $profile->resign_date = $resignDate ?: ($profile->resign_date ?: now()->toDateString());
+            } elseif ($status !== '' || $isNewProfile) {
+                // Aktif secara eksplisit (atau pegawai baru): tanggal resign hanya dari file
+                $profile->employment_status = 'ACTIVE';
+                $profile->resign_date = $resignDate;
+            } elseif ($resignDate) {
+                $profile->resign_date = $resignDate;
+            }
+
+            $profile->save();
         }
+    }
+
+    /** Buang nilai kosong (null / '') agar sel kosong di file tidak menghapus data lama. */
+    private function filled(array $values): array
+    {
+        return array_filter($values, fn ($v) => $v !== null && $v !== '');
+    }
+
+    /** Role admin = App Administrator atau role yang memberi akses dashboard manage. */
+    private function isAdminRole($role): bool
+    {
+        if ($role->name === 'App Administrator') {
+            return true;
+        }
+
+        static $hasDesktopPermission = null;
+        $hasDesktopPermission ??= \Spatie\Permission\Models\Permission::where('name', 'view-desktop')->exists();
+
+        return $hasDesktopPermission && $role->hasPermissionTo('view-desktop');
+    }
+
+    /**
+     * Cari akun yang dimaksud baris ini (email dulu, lalu NIK Karyawan) dan deteksi bentrok.
+     * Tidak ada lagi pencocokan berdasarkan nama saja.
+     *
+     * @return array{0: ?int, 1: ?array{field: string, message: string}}
+     */
+    private function matchExistingUser(string $email, string $nik): array
+    {
+        $byEmail = User::where('email', $email)->first(['id', 'name', 'email', 'employee_nik']);
+        $byNik = User::whereRaw('UPPER(TRIM(employee_nik)) = ?', [mb_strtoupper($nik)])->first(['id', 'name', 'email', 'employee_nik']);
+
+        if ($byEmail && $byNik && $byEmail->id !== $byNik->id) {
+            return [null, ['field' => 'EMAIL / NIK KARYAWAN', 'message' =>
+                "EMAIL {$email} milik akun {$byEmail->name}, sedangkan NIK Karyawan {$nik} milik akun {$byNik->name} (dua akun berbeda)"]];
+        }
+
+        if ($byEmail && ! $byNik && filled($byEmail->employee_nik) && mb_strtoupper(trim($byEmail->employee_nik)) !== mb_strtoupper($nik)) {
+            return [null, ['field' => 'EMAIL', 'message' =>
+                "EMAIL {$email} sudah dipakai akun lain ({$byEmail->name}, NIK Karyawan {$byEmail->employee_nik})"]];
+        }
+
+        return [($byEmail ?? $byNik)?->id, null];
     }
 
     private function addError(int $line, string $who, string $field, string $message): void
@@ -301,11 +390,12 @@ class EmployeePegawaiImport implements WithHeadingRow
 
     private function normalizeGender($value): ?string
     {
-        $v = strtoupper($this->str($value));
+        // "LAKI - LAKI" / "Laki Laki" -> LAKILAKI; disimpan sama dengan pilihan di form profil & wizard.
+        $v = preg_replace('/[\s\-]+/', '', strtoupper($this->str($value)));
 
         return match ($v) {
-            'P', 'PEREMPUAN', 'F', 'W', 'WANITA' => 'P',
-            'L', 'LAKI-LAKI', 'LAKI', 'M', 'PRIA' => 'L',
+            'P', 'PEREMPUAN', 'F', 'W', 'WANITA' => 'Perempuan',
+            'L', 'LAKILAKI', 'LAKI', 'M', 'PRIA' => 'Laki-Laki',
             default => null,
         };
     }

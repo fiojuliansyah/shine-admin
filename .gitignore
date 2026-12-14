@@ -28,3 +28,7 @@ Homestead.json
 .env.production
 .phpactor.json
 auth.json
+
+# Data pegawai (berisi data pribadi) - jangan di-commit
+/database-pegawai/
+/Template - *.xlsx

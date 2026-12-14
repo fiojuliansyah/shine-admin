@@ -66,6 +66,9 @@
                             <li class="mb-2">PT menggunakan kode perusahaan dan Jabatan menggunakan <strong>nama jabatan</strong> (mis. Security Officer), tidak peka huruf besar/kecil.</li>
                             <li class="mb-2">Project akan dibuat otomatis jika belum ada, area diisi dari kolom Area/Wilayah.</li>
                             <li class="mb-2">Jabatan akan dibuat otomatis jika belum ada.</li>
+                            <li class="mb-2">Pegawai yang sudah ada dicocokkan dari <strong>Email</strong>, lalu <strong>NIK Karyawan</strong>. Sel yang <strong>kosong tidak menghapus</strong> data yang sudah ada.</li>
+                            <li class="mb-2">Hanya jabatan yang diganti; akses admin (dashboard) pegawai tetap dipertahankan.</li>
+                            <li class="mb-2">Baris ditolak bila NIK Karyawan / Email muncul dua kali di file, dipakai akun lain, atau Email & NIK menunjuk ke dua akun berbeda.</li>
                             <li class="mb-2">Status kosong dianggap <strong>ACTIVE</strong>; isi <strong>RESIGN</strong> untuk pegawai resign.</li>
                             <li class="mb-2">Tanggal menggunakan format <strong>dd-mm-yyyy</strong>.</li>
                             <li>Manager diisi bebas (nama/NIK/email), disimpan pada profil pegawai.</li>
