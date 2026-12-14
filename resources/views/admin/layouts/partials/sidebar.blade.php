@@ -22,6 +22,14 @@
                                 <i class="ti ti-smart-home"></i><span>Dashboard</span>
                             </a>
                         </li>
+                        <li class="{{ Route::is('support-tickets.*') ? 'active' : '' }}">
+                            <a href="{{ route('support-tickets.index') }}">
+                                <i class="ti ti-lifebuoy"></i><span>Support Ticket</span>
+                                @if (($openTicketsCount ?? 0) > 0)
+                                    <span class="badge badge-xs rounded-pill bg-danger ms-auto" style="color: white">{{ $openTicketsCount }}</span>
+                                @endif
+                            </a>
+                        </li>
                     </ul>
                 </li>
                 <li class="menu-title"><span>MASTER DATA</span></li>

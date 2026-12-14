@@ -29,7 +29,7 @@ class FileStorage
     public const PUBLIC_FOLDERS = ['avatars', 'faces', 'companies_logo', 'letter-images'];
 
     /** Folder berisi data pribadi (KTP, KK, SKCK, e-sign): tidak publik, dibuka lewat link sementara. */
-    public const PRIVATE_FOLDERS = ['Documents', 'esign_images'];
+    public const PRIVATE_FOLDERS = ['Documents', 'esign_images', 'support-tickets'];
 
     /** Sisi terpanjang maksimum (px) gambar per folder; gambar yang lebih besar diperkecil. */
     private const IMAGE_MAX_SIDE = [

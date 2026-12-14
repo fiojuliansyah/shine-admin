@@ -33,6 +33,9 @@ class AppServiceProvider extends ServiceProvider
         
         Schema::defaultStringLength(191);
 
+        // Pengelola Support Ticket: melihat semua tiket & mengubah status.
+        \Illuminate\Support\Facades\Gate::define('manage-support-tickets', fn ($user) => $user->hasRole('App Administrator'));
+
         Notification::extend('whatsapp', function ($app) {
             return new WhatsappChannel();
         });
@@ -50,6 +53,19 @@ class AppServiceProvider extends ServiceProvider
                 $view->with('sidebarStatuses', once(fn () => Status::withCount([
                     'applicants as pending_count' => fn ($q) => $q->whereNull('done'),
                 ])->get()));
+                // Tiket support yang belum selesai: pengelola melihat semua, admin lain tiketnya sendiri
+                $view->with('openTicketsCount', once(function () {
+                    if (! Auth::check()) {
+                        return 0;
+                    }
+                    try {
+                        return \App\Models\SupportTicket::whereIn('status', ['new', 'in_progress', 'waiting'])
+                            ->when(! \Illuminate\Support\Facades\Gate::allows('manage-support-tickets'), fn ($q) => $q->where('user_id', Auth::id()))
+                            ->count();
+                    } catch (\Throwable $e) {
+                        return 0; // tabel belum di-migrate: sidebar tetap tampil
+                    }
+                }));
                 $view->with('pendingApplicantsCount', once(fn () => Applicant::whereNull('approve_id')
                     ->where('status_id', '=', 0)
                     ->whereNull('done')

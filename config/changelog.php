@@ -13,6 +13,16 @@
 
 return [
     [
+        'version' => '2026.12.15',
+        'date' => '2026-12-15',
+        'title' => 'Support Ticket',
+        'items' => [
+            ['type' => 'new', 'text' => 'Menu Support Ticket: laporkan bug/permintaan fitur/pertanyaan dengan deskripsi dan hingga 5 foto screenshot.'],
+            ['type' => 'new', 'text' => 'Status progress (Baru, Diproses, Menunggu Info, Selesai, Ditutup) dan status bug (Belum Diverifikasi, Terkonfirmasi, Tidak Bisa Direproduksi, Bukan Bug, Sudah Diperbaiki), dengan riwayat setiap perubahan & komentar.'],
+            ['type' => 'improve', 'text' => 'Jumlah tiket yang belum selesai tampil di menu sidebar; foto lampiran bersifat privat dan dibuka lewat pratinjau.'],
+        ],
+    ],
+    [
         'version' => '2026.12.14',
         'date' => '2026-12-14',
         'title' => 'Revisi surat massal, pratinjau dokumen & dialog seragam',

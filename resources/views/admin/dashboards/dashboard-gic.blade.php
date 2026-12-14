@@ -20,6 +20,9 @@
                 </nav>
             </div>
             <div class="d-flex align-items-center flex-wrap">
+                <a href="{{ route('support-tickets.index') }}" class="btn btn-white border btn-md mb-2 me-2">
+                    <i class="ti ti-lifebuoy me-1"></i>Support Ticket
+                </a>
                 @include('admin.partials.update-log')
             </div>
         </div>
