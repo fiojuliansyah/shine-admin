@@ -19,6 +19,9 @@
                     </ol>
                 </nav>
             </div>
+            <div class="d-flex align-items-center flex-wrap">
+                @include('admin.partials.update-log')
+            </div>
         </div>
         <!-- /Breadcrumb -->
 

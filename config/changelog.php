@@ -1,0 +1,73 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Update Log (catatan pembaruan aplikasi) — tampil di Dashboard Admin
+|--------------------------------------------------------------------------
+| Tambahkan entri BARU di paling atas. Setiap entri:
+|   'version' => kode unik (dipakai untuk penanda "baru" di browser admin),
+|   'date'    => tanggal rilis (Y-m-d),
+|   'title'   => judul singkat,
+|   'items'   => daftar perubahan: ['type' => 'new'|'fix'|'security'|'improve', 'text' => '...']
+*/
+
+return [
+    [
+        'version' => '2026.12.14',
+        'date' => '2026-12-14',
+        'title' => 'Revisi surat massal, pratinjau dokumen & dialog seragam',
+        'items' => [
+            ['type' => 'new', 'text' => 'Revisi Surat Massal di Surat Terbit: kolom mengikuti template surat (periode kontrak, kolom surat & variabel kustom), dengan notifikasi WhatsApp/Email ke karyawan.'],
+            ['type' => 'new', 'text' => 'Pratinjau dokumen (KTP, KK, Ijazah, dll.) di modal; file dibuka lewat aplikasi, bukan link storage.'],
+            ['type' => 'improve', 'text' => 'Semua pesan sukses, error, konfirmasi & loading memakai dialog seragam dengan warna netral.'],
+            ['type' => 'fix', 'text' => 'Import PKWT: NIK berawalan huruf tidak lagi tertukar ke satu karyawan; satu karyawan hanya mendapat satu surat per import.'],
+            ['type' => 'fix', 'text' => 'Bulk Delete surat mengembalikan nomor surat secara berurutan.'],
+            ['type' => 'new', 'text' => 'Tombol Update Log di Dashboard Admin untuk melihat catatan pembaruan aplikasi (khusus admin), dengan penanda titik merah bila ada pembaruan baru.'],
+        ],
+    ],
+    [
+        'version' => '2026.12.02',
+        'date' => '2026-12-02',
+        'title' => 'Crop dokumen pelamar & proses karier dengan surat',
+        'items' => [
+            ['type' => 'new', 'text' => 'Crop dokumen pelamar dengan deteksi sudut otomatis dan pelurusan perspektif; dokumen langsung terunggah setelah crop.'],
+            ['type' => 'new', 'text' => 'Mutasi, promosi, demosi & resign wajib menerbitkan surat; data proses terisi otomatis ke variabel template.'],
+            ['type' => 'new', 'text' => 'Revisi periode kontrak per karyawan & massal tanpa mereset tanda tangan.'],
+            ['type' => 'new', 'text' => 'Command users:reset-passwords untuk reset password akun non-admin.'],
+            ['type' => 'improve', 'text' => 'Wizard onboarding: preview & scan KTP otomatis saat foto dipilih, badge "File siap" pada dokumen, isian tidak hilang saat ada kesalahan input, dan loading di setiap proses.'],
+            ['type' => 'improve', 'text' => 'Deteksi sudut dokumen berjalan di latar belakang sehingga halaman tidak membeku; pelurusan dokumen jauh lebih cepat.'],
+            ['type' => 'fix', 'text' => 'Halaman konfigurasi WhatsApp menampilkan alasan bila QR Code tidak muncul, dengan tombol Coba Lagi.'],
+        ],
+    ],
+    [
+        'version' => '2026.11.27',
+        'date' => '2026-11-27',
+        'title' => 'Onboarding pelamar & keamanan',
+        'items' => [
+            ['type' => 'new', 'text' => 'Wizard "Lengkapi Profil" 5 langkah untuk pelamar baru (data diri, alamat, fisik, kontak & rekening, dokumen).'],
+            ['type' => 'new', 'text' => 'Template Pesan & konfirmasi notifikasi WhatsApp/Email saat memindahkan status pelamar.'],
+            ['type' => 'new', 'text' => 'Lupa password pelamar via Email, dan captcha Cloudflare Turnstile di login & daftar.'],
+            ['type' => 'security', 'text' => 'Menutup akses import/export data pegawai dari akun pelamar, membatasi surat hanya untuk pemiliknya, dan mengamankan upload file serta isi surat.'],
+            ['type' => 'fix', 'text' => 'OTP lupa password kini kedaluwarsa setelah 10 menit dan dibatasi 5 kali salah.'],
+            ['type' => 'security', 'text' => 'Isi surat & tanda tangan tidak bisa disisipi kode berbahaya; login API & pelamar dibatasi jumlah percobaannya.'],
+            ['type' => 'fix', 'text' => 'Menghapus surat tidak lagi mengosongkan NIK karyawan; nomor surat tidak lagi bisa dobel saat diproses bersamaan.'],
+            ['type' => 'fix', 'text' => 'Bulk Update / Offering tidak membuat data dobel saat tombol diklik dua kali.'],
+            ['type' => 'improve', 'text' => 'Halaman admin lebih cepat: jumlah pelamar per status di sidebar dihitung dalam satu query.'],
+        ],
+    ],
+
+    [
+        'version' => '2026.11.24',
+        'date' => '2026-11-24',
+        'title' => 'Data pegawai, Surat Terbit & OCR KTP',
+        'items' => [
+            ['type' => 'new', 'text' => 'Menu Actions di Data Pegawai: Lihat Resume (sama dengan Surat Terbit) dan Edit Profil untuk proses mutasi/resign.'],
+            ['type' => 'improve', 'text' => 'Kolom No Surat di Data Pegawai menampilkan semua surat (mis. Penempatan & PKWT), tidak hanya yang terbaru.'],
+            ['type' => 'improve', 'text' => 'Variabel surat yang datanya kosong tidak lagi menampilkan teks "belum ada ...".'],
+            ['type' => 'improve', 'text' => 'Export & Import Surat Terbit memakai satu file dan satu modal, dengan pilihan template & site berbasis pencarian.'],
+            ['type' => 'improve', 'text' => 'Popup loading otomatis tertutup setelah file selesai diunduh.'],
+            ['type' => 'new', 'text' => 'OCR KTP memakai layanan Amanai tanpa pilihan metode; foto KTP otomatis tersimpan ke dokumen karyawan.'],
+            ['type' => 'improve', 'text' => 'Pilihan posisi di halaman resume dapat dicari; tombol login Google di halaman daftar pelamar dihapus.'],
+        ],
+    ],
+];
