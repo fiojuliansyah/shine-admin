@@ -44,6 +44,11 @@ Route::middleware(['auth'])->prefix('account')->group(function () {
     Route::get('/tab-document-detail', [DashboardController::class, 'indexDocument'])->name('web-document');
 });
 
+// Dashboard Direksi: area terpisah dari dashboard admin (tidak butuh akses view-desktop).
+Route::middleware(['auth', 'can:view-director-dashboard'])->prefix('direksi')->group(function () {
+    Route::get('/', [\App\Http\Controllers\DirectorDashboardController::class, 'index'])->name('director.dashboard');
+});
+
 // Import/export data pegawai & site: khusus admin (view-desktop), bukan pelamar.
 Route::middleware(['auth', 'check.desktop'])->group(function () {
     Route::post('/import/process', [ImportController::class, 'processImport'])->name('import.process');
@@ -97,7 +102,6 @@ Route::middleware(['auth', 'check.desktop'])->prefix('manage')->group(function (
     Route::get('/generates/{generate}/print', [GenerateController::class, 'printView'])->name('generates.print');
     Route::post('/bulk-approve', [GenerateController::class, 'bulkApprove'])->name('generates.bulkApprove');
     Route::post('/bulk-delete', [GenerateController::class, 'bulkDelete'])->name('generates.bulkDelete');
-    Route::get('/dashboard-direksi', [\App\Http\Controllers\DirectorDashboardController::class, 'index'])->name('dashboard.director');
     Route::get('/data-validations', [\App\Http\Controllers\DataValidationController::class, 'index'])->name('data-validations.index');
     Route::get('/data-validations/{dataConflict}', [\App\Http\Controllers\DataValidationController::class, 'show'])->name('data-validations.show');
     Route::post('/data-validations/{dataConflict}/resolve', [\App\Http\Controllers\DataValidationController::class, 'resolve'])->name('data-validations.resolve');

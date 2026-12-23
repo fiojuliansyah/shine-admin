@@ -35,7 +35,7 @@ class EnsureAccountActive
                 return response()->json(['message' => User::INACTIVE_MESSAGE], 403);
             }
 
-            $loginRoute = $request->is('manage', 'manage/*') ? 'login' : 'applicant-login';
+            $loginRoute = $request->is('manage', 'manage/*', 'direksi', 'direksi/*') ? 'login' : 'applicant-login';
 
             return redirect()->route($loginRoute)->with('error', User::INACTIVE_MESSAGE);
         }

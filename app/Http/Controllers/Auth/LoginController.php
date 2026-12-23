@@ -60,6 +60,11 @@ class LoginController extends Controller
             throw ValidationException::withMessages([$this->username() => [\App\Models\User::INACTIVE_MESSAGE]]);
         }
 
+        // Direksi tanpa akses admin langsung ke Dashboard Direksi (area terpisah)
+        if (! $user->can('view-desktop') && $user->can('view-director-dashboard')) {
+            return redirect()->route('director.dashboard');
+        }
+
         if ($user->can('view-desktop')) {
             return redirect()->route('dashboard')
                         ->with('success', 'Selamat datang!');

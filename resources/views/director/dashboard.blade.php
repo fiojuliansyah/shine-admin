@@ -1,4 +1,4 @@
-@extends('admin.layouts.main')
+@extends('director.layouts.app')
 
 @php
     $k = $stats['kpi'];
@@ -17,17 +17,11 @@
     .dir-stat { display: flex; justify-content: space-between; padding: .45rem 0; border-bottom: 1px dashed #EAECF0; font-size: 13px; }
     .dir-stat:last-child { border-bottom: 0; }
     .dir-table td, .dir-table th { font-size: 12.5px; vertical-align: middle; }
-    @media print {
-        .sidebar, .header, .dir-noprint { display: none !important; }
-        .page-wrapper { margin: 0 !important; padding: 0 !important; }
-        .card { break-inside: avoid; }
-    }
+    @media print { .card { break-inside: avoid; } }
 </style>
 @endpush
 
 @section('content')
-<div class="page-wrapper">
-    <div class="content">
 
         <div class="d-md-flex d-block align-items-center justify-content-between page-breadcrumb mb-3">
             <div class="my-auto mb-2">
@@ -243,8 +237,6 @@
             Pegawai aktif = pegawai tanpa tanggal/status resign pada tanggal posisi. Turnover = resign periode ini ÷ rata-rata pegawai aktif
             (awal & akhir periode). Akun App Administrator tidak dihitung. Data di-cache 10 menit; klik <i class="ti ti-refresh"></i> untuk menghitung ulang.
         </p>
-    </div>
-</div>
 @endsection
 
 @push('js')

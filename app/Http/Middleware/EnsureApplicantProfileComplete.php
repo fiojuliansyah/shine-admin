@@ -19,8 +19,8 @@ class EnsureApplicantProfileComplete
     {
         $user = Auth::user();
 
-        // Pegawai & pengguna admin (punya akses dashboard manage) tidak diwajibkan.
-        $exempt = ! $user || $user->is_employee || $user->can('view-desktop');
+        // Pegawai, admin (akses dashboard manage) & Direksi tidak diwajibkan.
+        $exempt = ! $user || $user->is_employee || $user->can('view-desktop') || $user->can('view-director-dashboard');
 
         if (! $exempt && ! ApplicantRequirements::isComplete($user)) {
             if ($request->expectsJson()) {

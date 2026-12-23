@@ -39,7 +39,7 @@ class DirectorDashboardController extends Controller
 
         $stats = Cache::remember($key, now()->addMinutes(10), fn () => $this->build($companyId, $period));
 
-        return view('admin.dashboards.director', compact('stats', 'companies', 'companyId', 'period'));
+        return view('director.dashboard', compact('stats', 'companies', 'companyId', 'period'));
     }
 
     private function build(?int $companyId, Carbon $period): array
