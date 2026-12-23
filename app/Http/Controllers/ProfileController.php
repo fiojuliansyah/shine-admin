@@ -48,6 +48,7 @@ class ProfileController extends Controller
         $request->validate([
             'nik' => IdentityRules::nik(required: (bool) $user->is_employee, ignoreUserId: $user->id),
             'email' => ['nullable', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')->ignore($user->id)],
+            'password' => IdentityRules::password(required: false, confirmed: false),
         ], IdentityRules::messages());
 
         // Hanya data akun milik sendiri; kolom HR (is_employee, employee_nik, site_id, dst.) tidak boleh diubah sendiri.

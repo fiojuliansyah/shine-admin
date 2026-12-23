@@ -39,11 +39,13 @@
                     <div class="col-md-2">
                         <button id="reset" class="btn btn-secondary w-100">Reset</button>
                     </div>
-                    <div class="col-md-2">
-                        <button id="reset-all-qr" class="btn btn-danger w-100">
-                            <i class="ti ti-qrcode me-1"></i> Reset All QR
-                        </button>
-                    </div>
+                    @can('manage-system')
+                        <div class="col-md-2">
+                            <button id="reset-all-qr" class="btn btn-danger w-100">
+                                <i class="ti ti-qrcode me-1"></i> Reset All QR
+                            </button>
+                        </div>
+                    @endcan
                 </div>
             </div>
 

@@ -54,7 +54,8 @@ class ProfileController extends Controller
             try {
                 $upload = FileStorage::uploadBase64($data['face_image_data'], 'faces', 'face_' . $userId . '_' . time());
             } catch (\Exception $e) {
-                return response()->json(['message' => 'Gagal upload gambar wajah ke storage.', 'error' => $e->getMessage()], 500);
+                \Illuminate\Support\Facades\Log::error('API upload foto wajah gagal: ' . $e->getMessage());
+                return response()->json(['message' => $e instanceof \InvalidArgumentException ? $e->getMessage() : 'Gagal upload gambar wajah ke storage.'], 500);
             }
 
             // Gantikan foto wajah lama (sebelumnya di-overwrite di Cloudinary)
@@ -107,7 +108,7 @@ class ProfileController extends Controller
             'email'    => ['nullable', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')->ignore(Auth::id())],
             'nik'      => \App\Support\IdentityRules::nik(required: false, ignoreUserId: Auth::id()),
             'phone'    => 'nullable|string|max:20',
-            'password' => 'nullable|string|min:6',
+            'password' => \App\Support\IdentityRules::password(required: false, confirmed: false),
         ], \App\Support\IdentityRules::messages());
 
         if ($validator->fails()) {
@@ -170,7 +171,8 @@ class ProfileController extends Controller
             try {
                 $upload = FileStorage::uploadBase64('data:image/png;base64,' . $base64, 'esign_images');
             } catch (\Exception $e) {
-                return response()->json(['message' => 'Gagal upload e-signature ke storage.', 'error' => $e->getMessage()], 500);
+                \Illuminate\Support\Facades\Log::error('API upload e-signature gagal: ' . $e->getMessage());
+                return response()->json(['message' => 'Gagal upload e-signature ke storage.'], 500);
             }
 
             $esign = json_encode([

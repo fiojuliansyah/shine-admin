@@ -55,11 +55,13 @@
                                 <i class="ti ti-users"></i><span>Admin</span>
                             </a>
                         </li>
-                        <li class="{{ Route::is('directors.*') ? 'active' : '' }}">
-                            <a href="{{ route('directors.index') }}">
-                                <i class="ti ti-user-star"></i><span>Direksi</span>
-                            </a>
-                        </li>
+                        @can('manage-system')
+                            <li class="{{ Route::is('directors.*') ? 'active' : '' }}">
+                                <a href="{{ route('directors.index') }}">
+                                    <i class="ti ti-user-star"></i><span>Direksi</span>
+                                </a>
+                            </li>
+                        @endcan
                         <li class="submenu">
                             <a href="javascript:void(0);"
                                 class="{{ Route::is(['employees.index', 'employees.company', 'employees.import.form', 'data-validations.*']) ? 'active subdrop' : '' }}">

@@ -49,15 +49,6 @@ class LetterController extends Controller
      */
     public function store(Request $request)
     {
-        // Debug: Log request data
-        \Log::info('Letter Store Request:', [
-            'letter_number_config_id' => $request->letter_number_config_id,
-            'number_format' => $request->number_format,
-            'number_prefix' => $request->number_prefix,
-            'number_padding' => $request->number_padding,
-            'all_data' => $request->except(['_token', 'description'])
-        ]);
-        
         // 1. Simpan data utama
         $letter = new Letter;
         $letter->site_id = $request->site_id;
@@ -71,14 +62,6 @@ class LetterController extends Controller
         $letter->number_padding = $request->number_padding ?? 3;
         $letter->require_hrd_signature = $request->boolean('require_hrd_signature');
         $letter->require_employee_signature = $request->boolean('require_employee_signature');
-        
-        // Debug before save
-        \Log::info('Letter before save:', [
-            'letter_number_config_id' => $letter->letter_number_config_id,
-            'number_format' => $letter->number_format,
-            'number_prefix' => $letter->number_prefix,
-            'number_padding' => $letter->number_padding
-        ]);
         
         $letter->save();
 
@@ -199,23 +182,6 @@ class LetterController extends Controller
     {
         $letter = Letter::findOrFail($id);
         
-        // Debug: Log request data
-        \Log::info('Letter Update Request - ID: ' . $id, [
-            'letter_number_config_id' => $request->letter_number_config_id,
-            'number_format' => $request->number_format,
-            'number_prefix' => $request->number_prefix,
-            'number_padding' => $request->number_padding,
-            'all_data' => $request->except(['_token', 'description', '_method'])
-        ]);
-        
-        // Debug before update
-        \Log::info('Letter before update:', [
-            'current_config_id' => $letter->letter_number_config_id,
-            'current_format' => $letter->number_format,
-            'current_prefix' => $letter->number_prefix,
-            'current_padding' => $letter->number_padding
-        ]);
-        
         // 1. Update data utama surat
         $letter->site_id = $request->site_id;
         $letter->title = $request->title;
@@ -227,14 +193,6 @@ class LetterController extends Controller
         $letter->number_padding = $request->number_padding ?? 3;
         $letter->require_hrd_signature = $request->boolean('require_hrd_signature');
         $letter->require_employee_signature = $request->boolean('require_employee_signature');
-        
-        // Debug after update, before save
-        \Log::info('Letter after update, before save:', [
-            'new_config_id' => $letter->letter_number_config_id,
-            'new_format' => $letter->number_format,
-            'new_prefix' => $letter->number_prefix,
-            'new_padding' => $letter->number_padding
-        ]);
         
         $letter->save();
 

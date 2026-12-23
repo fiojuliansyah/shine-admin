@@ -61,16 +61,14 @@ class ApplicantAuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'phone' => 'required|string|max:20',
-            'password' => 'required|string|min:6|confirmed',
+            'password' => \App\Support\IdentityRules::password(),
         ] + Turnstile::rules(), Turnstile::messages() + \App\Support\IdentityRules::messages() + [
             'name.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah terdaftar gunakan email lain.',
             'phone.required' => 'Nomor WhatsApp wajib diisi.',
-            'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal harus 6 karakter.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.'
+            'password.required' => 'Password wajib diisi.'
         ]);
 
         $user = User::create([
@@ -144,6 +142,9 @@ class ApplicantAuthController extends Controller
     public function sendOtp(Request $request)
     {
         $channel = $request->input('channel') === 'email' ? 'email' : 'whatsapp';
+
+        // Captcha: cegah bot mengirim OTP massal (spam WhatsApp/Email)
+        $request->validate(Turnstile::rules(), Turnstile::messages());
 
         if ($channel === 'email') {
             $request->validate([
@@ -269,12 +270,8 @@ class ApplicantAuthController extends Controller
     public function resetPassword(Request $request)
     {
         $request->validate([
-            'password' => 'required|string|min:6|confirmed',
-        ], [
-            'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal harus 6 karakter.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
-        ]);
+            'password' => \App\Support\IdentityRules::password(),
+        ], \App\Support\IdentityRules::messages());
 
         $email = $request->session()->get('reset_verified');
         if (!$email) {

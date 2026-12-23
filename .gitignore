@@ -32,3 +32,6 @@ auth.json
 # Data pegawai (berisi data pribadi) - jangan di-commit
 /database-pegawai/
 /Template - *.xlsx
+
+# Data database lokal (jangan di-commit)
+/.idx/.data/

@@ -13,6 +13,18 @@
 
 return [
     [
+        'version' => '2026.12.24',
+        'date' => '2026-12-24',
+        'title' => 'Pengamanan aplikasi',
+        'items' => [
+            ['type' => 'security', 'text' => 'Header keamanan di semua halaman (anti clickjacking, HTTPS dipaksa, browser tidak menjalankan file upload sebagai script).'],
+            ['type' => 'security', 'text' => 'Password baru minimal 8 karakter berisi huruf & angka; login admin dikunci 15 menit setelah 5 kali gagal; captcha di Lupa Password.'],
+            ['type' => 'security', 'text' => 'Admin biasa tidak bisa lagi memberi dirinya role App Administrator; kelola jabatan, tambah/hapus admin, akun Direksi & reset QR khusus App Administrator.'],
+            ['type' => 'fix', 'text' => 'Mengedit jabatan tidak lagi menghapus semua izinnya (sebelumnya bisa membuat admin terkunci); role sistem & jabatan yang masih dipakai tidak bisa dihapus.'],
+            ['type' => 'security', 'text' => 'Token aplikasi mobile kedaluwarsa setelah 30 hari, pesan error tidak lagi membocorkan detail server, dan akun hasil import tidak lagi memakai password 123456.'],
+        ],
+    ],
+    [
         'version' => '2026.12.23c',
         'date' => '2026-12-23',
         'title' => 'Dashboard Direksi terpisah, akun Direksi & Tambah Admin',

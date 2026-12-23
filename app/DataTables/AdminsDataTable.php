@@ -17,12 +17,12 @@ class AdminsDataTable extends DataTable
         return (new EloquentDataTable($query))
             ->addColumn('avatar', function ($row) {
                 $avatar = $row->profile->avatar_url ?? '/assets/media/avatars/blank.png';
-                return '<img src="'.$avatar.'" class="rounded-circle" width="45">';
+                return '<img src="'.e($avatar).'" class="rounded-circle" width="45" alt="">';
             })
 
             ->addColumn('employee', function ($row) {
-                return '<strong>'.$row->name.'</strong><br>
-                        <small class="text-muted">'.$row->employee_nik.'</small>';
+                return '<strong>'.e($row->name).'</strong><br>
+                        <small class="text-muted">'.e($row->employee_nik).'</small>';
             })
 
             ->filterColumn('employee', function ($query, $keyword) {
@@ -37,11 +37,11 @@ class AdminsDataTable extends DataTable
                 $html = '';
 
                 foreach ($row->getRoleNames() as $role) {
-                    $html .= '<span class="badge '.$colors[array_rand($colors)].' me-1">'.$role.'</span>';
+                    $html .= '<span class="badge '.$colors[array_rand($colors)].' me-1">'.e($role).'</span>';
                 }
 
-                $html .= '<br><small>'.$row->email.'</small>';
-                $html .= '<br><small>Leader: <strong>'.($row->leader->name ?? '-').'</strong></small>';
+                $html .= '<br><small>'.e($row->email).'</small>';
+                $html .= '<br><small>Leader: <strong>'.e($row->leader->name ?? '-').'</strong></small>';
 
                 return $html;
             })
@@ -59,8 +59,8 @@ class AdminsDataTable extends DataTable
             })
 
             ->addColumn('site', function ($row) {
-                return '<strong>'.$row->site->name.'</strong><br>
-                        <small>'.$row->site->company->name.'</small>';
+                return '<strong>'.e($row->site?->name ?? '-').'</strong><br>
+                        <small>'.e($row->site?->company?->name ?? '-').'</small>';
             })
 
             ->filterColumn('site', function ($query, $keyword) {

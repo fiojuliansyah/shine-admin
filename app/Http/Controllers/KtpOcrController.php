@@ -67,7 +67,8 @@ class KtpOcrController extends Controller
                     ],
                 ]);
         } catch (\Throwable $e) {
-            return response()->json(['message' => 'Gagal menghubungi layanan OCR: ' . $e->getMessage()], 502);
+            Log::error('OCR KTP: gagal menghubungi layanan OCR', ['error' => $e->getMessage()]);
+            return response()->json(['message' => 'Layanan OCR tidak dapat dihubungi. Silakan coba lagi.'], 502);
         }
 
         if ($response->failed() || $response->json('error')) {

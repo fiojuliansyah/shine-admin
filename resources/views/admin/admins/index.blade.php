@@ -28,11 +28,13 @@
                         <i class="ti ti-file-import me-1"></i>Import Admin
                     </a>
                 </div>
-                <div class="mb-2">
-                    <a href="{{ route('admins.create') }}" class="btn btn-primary d-flex align-items-center">
-                        <i class="ti ti-circle-plus me-1"></i>Tambah Admin
-                    </a>
-                </div>
+                @can('manage-system')
+                    <div class="mb-2">
+                        <a href="{{ route('admins.create') }}" class="btn btn-primary d-flex align-items-center">
+                            <i class="ti ti-circle-plus me-1"></i>Tambah Admin
+                        </a>
+                    </div>
+                @endcan
             </div>
         </div>
 

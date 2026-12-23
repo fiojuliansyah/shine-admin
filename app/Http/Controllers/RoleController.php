@@ -9,6 +9,9 @@ use Spatie\Permission\Models\Permission;
 
 class RoleController extends Controller
 {
+    /** Role yang dipakai sistem untuk hak akses: tidak boleh dihapus / diganti namanya. */
+    private const SYSTEM_ROLES = ['App Administrator', 'Direksi', 'Direktur'];
+
     public function index(Request $request)
     {
         $permissions = Permission::get();
@@ -65,7 +68,10 @@ class RoleController extends Controller
             'code' => $request->input('code')
         ]);
 
-        $role->syncPermissions(['cleaning-app']);
+        // Izin bawaan jabatan baru (bila izinnya terdaftar)
+        if (\Spatie\Permission\Models\Permission::where('name', 'cleaning-app')->where('guard_name', 'web')->exists()) {
+            $role->givePermissionTo('cleaning-app');
+        }
 
         return redirect()->route('roles.index')
                         ->with('success', 'Jabatan ' . $role->name . ' berhasil dibuat');
@@ -78,12 +84,17 @@ class RoleController extends Controller
             'code' => 'required',
         ]);
 
-        $role = Role::find($id);
+        $role = Role::findOrFail($id);
+
+        // Nama role sistem tidak boleh diganti (dipakai untuk hak akses)
+        if (in_array($role->name, self::SYSTEM_ROLES, true) && $request->input('name') !== $role->name) {
+            return redirect()->route('roles.index')->with('error', "Nama role {$role->name} tidak bisa diubah karena dipakai sistem.");
+        }
+
         $role->name = $request->input('name');
         $role->code = $request->input('code');
         $role->save();
-
-        $role->syncPermissions(['cleaning-app']);
+        // Izin role TIDAK lagi ditimpa saat jabatan diedit (dulu: semua izin hilang -> admin bisa terkunci).
 
         return redirect()->route('roles.index')
                         ->with('success', 'Jabatan ' . $role->name . ' berhasil diubah');
@@ -91,7 +102,16 @@ class RoleController extends Controller
 
     public function destroy($id)
     {
-        DB::table("roles")->where('id',$id)->delete();
+        $role = Role::findOrFail($id);
+
+        if (in_array($role->name, self::SYSTEM_ROLES, true)) {
+            return redirect()->route('roles.index')->with('error', "Role {$role->name} dipakai sistem dan tidak bisa dihapus.");
+        }
+        if ($role->users()->exists()) {
+            return redirect()->route('roles.index')->with('error', "Jabatan {$role->name} masih dipakai " . $role->users()->count() . ' akun. Pindahkan dulu akun tersebut.');
+        }
+
+        $role->delete(); // Spatie membersihkan relasi izin & cache
         return redirect()->route('roles.index')
                         ->with('success', 'Berhasil Dihapus');
     }

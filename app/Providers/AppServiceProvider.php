@@ -45,6 +45,9 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        // Aksi tingkat sistem (role & izin, tambah/hapus admin, akun Direksi, reset QR massal): App Administrator.
+        \Illuminate\Support\Facades\Gate::define('manage-system', fn ($user) => $user->hasRole('App Administrator'));
+
         // Pengelola Support Ticket: melihat semua tiket & mengubah status.
         \Illuminate\Support\Facades\Gate::define('manage-support-tickets', fn ($user) => $user->hasRole('App Administrator'));
 

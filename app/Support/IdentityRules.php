@@ -39,6 +39,20 @@ class IdentityRules
         ];
     }
 
+    /**
+     * Password baru: min. 8 karakter, berisi huruf & angka.
+     * $confirmed = wajib cocok dengan field password_confirmation.
+     */
+    public static function password(bool $required = true, bool $confirmed = true): array
+    {
+        return array_values(array_filter([
+            $required ? 'required' : 'nullable',
+            'string',
+            \Illuminate\Validation\Rules\Password::min(8)->letters()->numbers(),
+            $confirmed ? 'confirmed' : null,
+        ]));
+    }
+
     public static function kk(): array
     {
         return ['nullable', 'digits:16'];
@@ -70,6 +84,11 @@ class IdentityRules
     {
         return [
             'nik.required' => 'NIK KTP wajib diisi.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.letters' => 'Password harus berisi huruf.',
+            'password.numbers' => 'Password harus berisi angka.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
             'nik.digits' => 'NIK KTP wajib 16 digit angka (tidak boleh lebih atau kurang).',
             'nik.unique' => 'NIK KTP ini sudah terdaftar pada akun lain. Silakan masuk dengan akun tersebut atau hubungi HRD bila merasa belum pernah mendaftar.',
             'no_kk.required' => 'No Kartu Keluarga wajib diisi.',

@@ -48,7 +48,7 @@ class AdminController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')],
             'phone' => ['nullable', 'string', 'max:20'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => \App\Support\IdentityRules::password(),
             'role' => ['required', \Illuminate\Validation\Rule::in($roles->pluck('name')->all())],
             'site_id' => ['nullable', 'exists:sites,id'],
             'employee_nik' => ['nullable', 'string', 'max:50', \Illuminate\Validation\Rule::unique('users', 'employee_nik')],
@@ -143,6 +143,9 @@ class AdminController extends Controller
         $request->validate([
             'nik' => IdentityRules::nik(required: (bool) $user->is_employee, ignoreUserId: $user->id),
             'email' => ['nullable', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')->ignore($user->id)],
+            'password' => IdentityRules::password(required: false, confirmed: false),
+            'roles' => ['nullable', 'array'],
+            'roles.*' => ['string', \Illuminate\Validation\Rule::exists('roles', 'name')->where('guard_name', 'web')],
         ], IdentityRules::messages());
 
         // Hanya kolom yang memang ada di form Edit Akun (bukan $request->all(), yang bisa
@@ -183,8 +186,17 @@ class AdminController extends Controller
         $user->update($input);
 
         // Update roles
-        DB::table('model_has_roles')->where('model_id', $id)->delete();
-        $user->assignRole($request->input('roles'));
+        // Role: admin biasa tidak bisa memberi/mencabut App Administrator (cegah naik hak akses),
+        // dan role Direksi tetap dipertahankan (diatur dari menu Direksi).
+        $requested = collect($request->input('roles', []))->filter()->values();
+        $isSuperAdmin = Auth::user()->hasRole('App Administrator');
+        $protected = collect(['Direksi'])->when(! $isSuperAdmin, fn ($c) => $c->push('App Administrator'));
+
+        if (! $isSuperAdmin) {
+            $requested = $requested->reject(fn ($role) => $role === 'App Administrator');
+        }
+        $kept = $user->getRoleNames()->intersect($protected);
+        $user->syncRoles($requested->merge($kept)->unique()->values()->all());
 
         // Update notification settings
         $notificationSettings = $user->notificationSettings()->firstOrNew(['user_id' => $user->id]);
@@ -337,6 +349,15 @@ class AdminController extends Controller
     public function destroy($id)
     {
         $user = User::findOrFail($id);
+
+        if ((int) $user->id === (int) Auth::id()) {
+            return redirect()->back()->with('error', 'Anda tidak bisa menghapus akun Anda sendiri.');
+        }
+        if ($user->hasRole('App Administrator') && ! Auth::user()->hasRole('App Administrator')) {
+            return redirect()->back()->with('error', 'Hanya App Administrator yang bisa menghapus akun App Administrator.');
+        }
+
+        $user->tokens()->delete();
         $user->notificationSettings()->delete(); 
         $user->delete();
 

@@ -64,7 +64,7 @@ class EmployeeImport implements ToModel, WithStartRow
                 'name' => $row[1],
                 'phone' => $row[2],
                 'email' => strtolower($row[3]),
-                'password' => bcrypt('123456'),
+                'password' => bcrypt(\Illuminate\Support\Str::random(16)), // acak; karyawan memakai Lupa Password
                 'site_id' => $this->siteId,
                 'department_id' => 1,
                 'is_employee' => 1,

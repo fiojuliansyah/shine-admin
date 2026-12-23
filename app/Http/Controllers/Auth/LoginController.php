@@ -15,6 +15,11 @@ class LoginController extends Controller
 
     protected $redirectTo = '/';
 
+    /** Maks. 5 kali gagal login per email/NIK + IP, lalu dikunci 15 menit. */
+    protected $maxAttempts = 5;
+
+    protected $decayMinutes = 15;
+
     public function __construct()
     {
         $this->middleware('guest')->except('logout');

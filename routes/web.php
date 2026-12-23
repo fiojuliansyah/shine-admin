@@ -68,11 +68,15 @@ Route::middleware(['auth', 'check.desktop'])->prefix('manage')->group(function (
     Route::get('/recuit', [DashboardController::class, 'recruit'])->name('recruit');
     Route::get('/activities', [DashboardController::class, 'activities'])->name('activities');
 
-    Route::resource('roles', RoleController::class);
-    Route::resource('admins', AdminController::class);
+    // Melihat daftar boleh untuk semua admin; mengubah role, tambah/hapus admin & akun Direksi khusus App Administrator.
+    Route::resource('roles', RoleController::class)->only(['index', 'show']);
+    Route::resource('roles', RoleController::class)->except(['index', 'show'])->middleware('can:manage-system');
+    Route::resource('admins', AdminController::class)->except(['create', 'store', 'destroy']);
+    Route::resource('admins', AdminController::class)->only(['create', 'store', 'destroy'])->middleware('can:manage-system');
     Route::resource('directors', \App\Http\Controllers\DirectorAccountController::class)
         ->only(['index', 'store', 'update', 'destroy'])
-        ->parameters(['directors' => 'director']);
+        ->parameters(['directors' => 'director'])
+        ->middleware('can:manage-system');
     Route::resource('companies', CompanyController::class);
     Route::resource('sites', SiteController::class);
 
@@ -152,7 +156,7 @@ Route::middleware(['auth', 'check.desktop'])->prefix('manage')->group(function (
     Route::get('/applicants/{id}/resume', [ApplicantController::class, 'resume'])->name('applicants.resume');
     Route::put('/applicants/{id}/status', [ApplicantController::class, 'updateStatusSingle'])->name('applicants.update-status-single');
     Route::post('/applicants/{id}/set-employee', [ApplicantController::class, 'setEmployee'])->name('applicants.set-employee');
-    Route::post('/applicants/reset-all-qr', [ApplicantController::class, 'resetAllQr'])->name('applicants.reset-all-qr');
+    Route::post('/applicants/reset-all-qr', [ApplicantController::class, 'resetAllQr'])->middleware('can:manage-system')->name('applicants.reset-all-qr');
 
     Route::get('/profile', [ProfileController::class, 'index'])->name('profiles.index');
     Route::put('/profile', [ProfileController::class, 'updateAccount'])->name('profiles.update.account');

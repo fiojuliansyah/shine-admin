@@ -98,7 +98,7 @@ class DirectorAccountController extends Controller
         return $request->validate([
             'name' => ['nullable', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($director?->id)],
-            'password' => [$director ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
+            'password' => \App\Support\IdentityRules::password(required: ! $director),
             'companies' => ['required', 'array', 'min:1'],
             'companies.*' => ['integer', 'exists:companies,id'],
         ], [

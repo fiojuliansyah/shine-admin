@@ -17,15 +17,18 @@
             </a>
         </li>
 
+        @can('manage-system')
         <!-- Delete Button -->
         <li>
             <button class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal-{{ $row->id }}">
                 Hapus
             </button>
         </li>
+        @endcan
     </ul>
 </div>
 
+@can('manage-system')
 <div class="modal fade" id="deleteModal-{{ $row->id }}" tabindex="-1" aria-labelledby="deleteModalLabel-{{ $row->id }}" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -47,3 +50,4 @@
         </div>
     </div>
 </div>
+@endcan

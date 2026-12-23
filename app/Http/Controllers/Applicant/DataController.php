@@ -593,7 +593,7 @@ class DataController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'nik' => IdentityRules::nik(ignoreUserId: $user->id),
             'phone' => ['nullable', 'string', 'max:20'],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => IdentityRules::password(required: false, confirmed: false),
         ], IdentityRules::messages());
 
         if (!empty($input['password'])) {
