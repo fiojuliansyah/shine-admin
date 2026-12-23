@@ -16,6 +16,10 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['user_id', 'company_id']);
         });
+
+        // Role Direksi (dipakai menu Direksi & Dashboard Direksi)
+        \Spatie\Permission\Models\Role::findOrCreate('Direksi', 'web');
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
     public function down(): void

@@ -21,6 +21,9 @@ class DirectorAccountController extends Controller
 
     public function index()
     {
+        // Role dibuat otomatis bila belum ada (User::role() error kalau role belum terdaftar)
+        Role::findOrCreate(self::ROLE, 'web');
+
         $directors = User::role(self::ROLE)
             ->with('directorCompanies:id,name,short_name')
             ->orderBy('name')
