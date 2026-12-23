@@ -50,9 +50,14 @@
                                 <i class="ti ti-box"></i><span>Site Project</span>
                             </a>
                         </li>
-                        <li class="{{ Route::is(['admins.index', 'user-account']) ? 'active' : '' }}">
+                        <li class="{{ Route::is(['admins.index', 'admins.create', 'user-account']) ? 'active' : '' }}">
                             <a href="{{ route('admins.index') }}">
                                 <i class="ti ti-users"></i><span>Admin</span>
+                            </a>
+                        </li>
+                        <li class="{{ Route::is('directors.*') ? 'active' : '' }}">
+                            <a href="{{ route('directors.index') }}">
+                                <i class="ti ti-user-star"></i><span>Direksi</span>
                             </a>
                         </li>
                         <li class="submenu">

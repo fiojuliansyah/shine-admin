@@ -13,6 +13,16 @@
 
 return [
     [
+        'version' => '2026.12.23c',
+        'date' => '2026-12-23',
+        'title' => 'Dashboard Direksi terpisah, akun Direksi & Tambah Admin',
+        'items' => [
+            ['type' => 'improve', 'text' => 'Dashboard Direksi kini terpisah dari dashboard admin (/direksi), dengan tampilan baru: ringkasan insight, perbandingan bulan lalu, grafik mini, dan navigasi bulan.'],
+            ['type' => 'new', 'text' => 'Menu Direksi di manage: buat akun Direksi (email & password) dan pilih perusahaan yang boleh dilihat dengan checkbox.'],
+            ['type' => 'new', 'text' => 'Tombol Tambah Admin di menu Admin untuk membuat akun admin baru beserta role dan site.'],
+        ],
+    ],
+    [
         'version' => '2026.12.23b',
         'date' => '2026-12-23',
         'title' => 'Validasi NIK pendaftaran & nonaktifkan akun',

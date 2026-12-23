@@ -70,6 +70,9 @@ Route::middleware(['auth', 'check.desktop'])->prefix('manage')->group(function (
 
     Route::resource('roles', RoleController::class);
     Route::resource('admins', AdminController::class);
+    Route::resource('directors', \App\Http\Controllers\DirectorAccountController::class)
+        ->only(['index', 'store', 'update', 'destroy'])
+        ->parameters(['directors' => 'director']);
     Route::resource('companies', CompanyController::class);
     Route::resource('sites', SiteController::class);
 

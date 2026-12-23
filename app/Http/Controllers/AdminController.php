@@ -31,6 +31,75 @@ class AdminController extends Controller
         return $dataTable->render('admin.admins.index', compact('sites'));
     }
 
+    public function create()
+    {
+        return view('admin.admins.create', [
+            'sites' => Site::with('company:id,name')->orderBy('name')->get(['id', 'name', 'company_id']),
+            'roles' => $this->assignableAdminRoles(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $request->merge(['email' => strtolower(trim((string) $request->email))]);
+        $roles = $this->assignableAdminRoles();
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'role' => ['required', \Illuminate\Validation\Rule::in($roles->pluck('name')->all())],
+            'site_id' => ['nullable', 'exists:sites,id'],
+            'employee_nik' => ['nullable', 'string', 'max:50', \Illuminate\Validation\Rule::unique('users', 'employee_nik')],
+            'department_id' => ['nullable', \Illuminate\Validation\Rule::in(['1', '2', '3'])],
+        ], [
+            'name.required' => 'Nama wajib diisi.',
+            'email.unique' => 'Email sudah dipakai akun lain.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'role.required' => 'Pilih jabatan / role admin.',
+            'role.in' => 'Role tersebut tidak bisa dipilih.',
+            'employee_nik.unique' => 'NIK Karyawan sudah dipakai akun lain.',
+        ]);
+
+        $user = DB::transaction(function () use ($data) {
+            $user = new User;
+            $user->forceFill([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'phone' => $data['phone'] ?? null,
+                'password' => Hash::make($data['password']),
+                'site_id' => $data['site_id'] ?? null,
+                'employee_nik' => filled($data['employee_nik'] ?? null) ? strtoupper(trim($data['employee_nik'])) : null,
+                'department_id' => $data['department_id'] ?? '1',
+                'is_employee' => 1,
+                'is_admin' => 1, // tampil di daftar Admin
+            ])->save();
+
+            $user->assignRole($data['role']);
+            $user->profile()->firstOrCreate(['user_id' => $user->id]);
+
+            return $user;
+        });
+
+        \Illuminate\Support\Facades\Log::info('Admin baru dibuat', ['user_id' => $user->id, 'role' => $data['role'], 'by' => Auth::id()]);
+
+        return redirect()->route('users.account', $user->id)
+            ->with('success', "Admin {$user->name} berhasil dibuat. Lengkapi data lainnya di halaman ini bila perlu.");
+    }
+
+    /** Role untuk admin baru; App Administrator hanya bisa diberikan oleh App Administrator. */
+    private function assignableAdminRoles()
+    {
+        return \Spatie\Permission\Models\Role::with('permissions:id,name')
+            ->where('guard_name', 'web')
+            ->where('name', '!=', 'Direksi')
+            ->when(! Auth::user()->hasRole('App Administrator'), fn ($q) => $q->where('name', '!=', 'App Administrator'))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+    }
+
     public function indexResume($id)
     {
         $user = User::findOrFail($id);

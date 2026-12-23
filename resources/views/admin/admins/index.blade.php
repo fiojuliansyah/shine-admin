@@ -23,9 +23,14 @@
                         <i class="ti ti-file-export me-1"></i>Export Admin
                     </a>
                 </div>
-                <div class="mb-2">
-                    <a href="#" data-bs-toggle="modal" data-bs-target="#importModal" class="btn btn-primary d-flex align-items-center">
+                <div class="me-2 mb-2">
+                    <a href="#" data-bs-toggle="modal" data-bs-target="#importModal" class="btn btn-white d-flex align-items-center">
                         <i class="ti ti-file-import me-1"></i>Import Admin
+                    </a>
+                </div>
+                <div class="mb-2">
+                    <a href="{{ route('admins.create') }}" class="btn btn-primary d-flex align-items-center">
+                        <i class="ti ti-circle-plus me-1"></i>Tambah Admin
                     </a>
                 </div>
             </div>

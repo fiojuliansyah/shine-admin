@@ -20,8 +20,19 @@ class DirectorDashboardController extends Controller
     {
         abort_unless(Gate::allows('view-director-dashboard'), 403, 'Dashboard Direksi hanya untuk Direksi & App Administrator.');
 
-        $companies = Company::orderBy('name')->get(['id', 'name', 'short_name']);
+        // PT yang boleh dilihat: semua (admin) atau sesuai akses akun Direksi
+        $allowedIds = $request->user()->directorCompanyIds();
+        $companies = Company::orderBy('name')
+            ->when($allowedIds !== null, fn ($q) => $q->whereIn('id', $allowedIds))
+            ->get(['id', 'name', 'short_name']);
+
         $companyId = $request->filled('company_id') ? (int) $request->company_id : null;
+        if ($companyId && ! $companies->contains('id', $companyId)) {
+            $companyId = null; // PT di luar akses -> abaikan
+        }
+        // Filter yang dipakai query: satu PT, atau semua PT yang diizinkan (null = tanpa batas)
+        $companyIds = $companyId ? [$companyId] : $allowedIds;
+        $noAccess = $allowedIds !== null && empty($allowedIds);
 
         try {
             $period = Carbon::createFromFormat('Y-m', (string) $request->input('period', now()->format('Y-m')))->startOfMonth();
@@ -32,17 +43,17 @@ class DirectorDashboardController extends Controller
             $period = now()->startOfMonth();
         }
 
-        $key = 'director-dashboard:' . ($companyId ?? 'all') . ':' . $period->format('Y-m');
+        $key = 'director-dashboard:' . ($companyIds === null ? 'all' : (implode(',', $companyIds) ?: 'none')) . ':' . $period->format('Y-m');
         if ($request->boolean('refresh')) {
             Cache::forget($key);
         }
 
-        $stats = Cache::remember($key, now()->addMinutes(10), fn () => $this->build($companyId, $period));
+        $stats = Cache::remember($key, now()->addMinutes(10), fn () => $this->build($companyIds, $period));
 
-        return view('director.dashboard', compact('stats', 'companies', 'companyId', 'period'));
+        return view('director.dashboard', compact('stats', 'companies', 'companyId', 'period', 'noAccess', 'allowedIds'));
     }
 
-    private function build(?int $companyId, Carbon $period): array
+    private function build(?array $companyIds, Carbon $period): array
     {
         $start = $period->copy()->startOfMonth();
         $end = $period->copy()->endOfMonth();
@@ -52,7 +63,7 @@ class DirectorDashboardController extends Controller
         $asOf = $isCurrent ? $today->copy() : $end->copy();
 
         // Tanggal di-parse sekali per pegawai (dipakai berulang di tren 12 bulan)
-        $employees = $this->employees($companyId)->map(function ($e) {
+        $employees = $this->employees($companyIds)->map(function ($e) {
             $e->join = $this->date($e->join_date);
             $e->resign = $this->date($e->resign_date);
             $e->contract_end = $this->date($e->end_date);
@@ -140,7 +151,20 @@ class DirectorDashboardController extends Controller
             'Tanpa project' => $active->filter(fn ($e) => blank($e->site_name))->count(),
         ];
 
+        // Pembanding: bulan sebelumnya (dari tren: indeks 10 = bulan lalu, 9 = dua bulan lalu)
+        $prevHead = $trend['headcount'][10];
+        $prevAvg = max(1, ($trend['headcount'][9] + $prevHead) / 2);
+        $previous = [
+            'active' => $prevHead,
+            'joins' => $trend['joins'][10],
+            'resigns' => $trend['resigns'][10],
+            'turnover' => round($trend['resigns'][10] / $prevAvg * 100, 1),
+            'label' => $period->copy()->subMonthNoOverflow()->translatedFormat('F Y'),
+        ];
+
         return [
+            'generated_at' => now()->format('d-m-Y H:i'),
+            'previous' => $previous,
             'as_of' => $asOf->format('d-m-Y'),
             'is_current' => $isCurrent,
             'kpi' => [
@@ -171,15 +195,15 @@ class DirectorDashboardController extends Controller
                 'end' => $e->contract_end->format('d-m-Y'), 'days' => abs($e->contract_days), 'id' => $e->id,
             ])->all(),
             'quality' => $quality,
-            'movements' => $this->movements($companyId, $start, $end),
+            'movements' => $this->movements($companyIds, $start, $end),
             'recruitment' => $this->recruitment($start, $end),
-            'letters' => $this->letters($companyId, $start, $end),
+            'letters' => $this->letters($companyIds, $start, $end),
             'operations' => $this->operations(),
         ];
     }
 
     /** Satu query: semua pegawai (bukan admin aplikasi) + profil + site + PT. */
-    private function employees(?int $companyId)
+    private function employees(?array $companyIds)
     {
         $adminIds = DB::table('model_has_roles')
             ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
@@ -192,7 +216,7 @@ class DirectorDashboardController extends Controller
             ->leftJoin('companies', 'companies.id', '=', 'sites.company_id')
             ->where('users.is_employee', 1)
             ->whereNotIn('users.id', $adminIds)
-            ->when($companyId, fn ($q) => $q->where('sites.company_id', $companyId))
+            ->when($companyIds !== null, fn ($q) => $q->whereIn('sites.company_id', $companyIds))
             ->get([
                 'users.id', 'users.name', 'users.employee_nik', 'users.nik as ktp',
                 'profiles.join_date', 'profiles.resign_date', 'profiles.end_date', 'profiles.employment_status',
@@ -201,13 +225,13 @@ class DirectorDashboardController extends Controller
             ]);
     }
 
-    private function movements(?int $companyId, Carbon $start, Carbon $end): array
+    private function movements(?array $companyIds, Carbon $start, Carbon $end): array
     {
         $counts = DB::table('mutations')
             ->leftJoin('users', 'users.id', '=', 'mutations.user_id')
             ->leftJoin('sites', 'sites.id', '=', 'users.site_id')
             ->whereBetween('mutations.date', [$start->toDateString(), $end->toDateString()])
-            ->when($companyId, fn ($q) => $q->where('sites.company_id', $companyId))
+            ->when($companyIds !== null, fn ($q) => $q->whereIn('sites.company_id', $companyIds))
             ->selectRaw('mutations.type, COUNT(*) as total')
             ->groupBy('mutations.type')
             ->pluck('total', 'type');
@@ -238,12 +262,12 @@ class DirectorDashboardController extends Controller
         ];
     }
 
-    private function letters(?int $companyId, Carbon $start, Carbon $end): array
+    private function letters(?array $companyIds, Carbon $start, Carbon $end): array
     {
         $base = fn () => DB::table('generates')
             ->leftJoin('letters', 'letters.id', '=', 'generates.letter_id')
             ->leftJoin('sites', 'sites.id', '=', 'generates.site_id')
-            ->when($companyId, fn ($q) => $q->where('sites.company_id', $companyId));
+            ->when($companyIds !== null, fn ($q) => $q->whereIn('sites.company_id', $companyIds));
 
         $empty = fn ($col) => fn ($q) => $q->whereNull($col)->orWhere($col, '');
 

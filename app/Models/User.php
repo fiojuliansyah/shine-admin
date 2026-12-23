@@ -50,6 +50,25 @@ class User extends Authenticatable
         ];
     }
 
+    /** PT yang boleh dilihat akun Direksi di Dashboard Direksi. */
+    public function directorCompanies()
+    {
+        return $this->belongsToMany(Company::class, 'director_companies')->withTimestamps();
+    }
+
+    /**
+     * ID PT yang boleh dilihat di Dashboard Direksi; null = semua PT
+     * (App Administrator & pengguna dashboard admin).
+     */
+    public function directorCompanyIds(): ?array
+    {
+        if ($this->hasRole('App Administrator') || $this->can('view-desktop')) {
+            return null;
+        }
+
+        return $this->directorCompanies()->pluck('companies.id')->map(fn ($id) => (int) $id)->all();
+    }
+
     public const INACTIVE_MESSAGE = 'Akun Anda dinonaktifkan. Silakan hubungi HRD / admin.';
 
     /** Akun boleh login? (kolom kosong / belum di-migrate dianggap aktif) */
