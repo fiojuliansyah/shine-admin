@@ -97,6 +97,7 @@ Route::middleware(['auth', 'check.desktop'])->prefix('manage')->group(function (
     Route::get('/generates/{generate}/print', [GenerateController::class, 'printView'])->name('generates.print');
     Route::post('/bulk-approve', [GenerateController::class, 'bulkApprove'])->name('generates.bulkApprove');
     Route::post('/bulk-delete', [GenerateController::class, 'bulkDelete'])->name('generates.bulkDelete');
+    Route::get('/dashboard-direksi', [\App\Http\Controllers\DirectorDashboardController::class, 'index'])->name('dashboard.director');
     Route::get('/data-validations', [\App\Http\Controllers\DataValidationController::class, 'index'])->name('data-validations.index');
     Route::get('/data-validations/{dataConflict}', [\App\Http\Controllers\DataValidationController::class, 'show'])->name('data-validations.show');
     Route::post('/data-validations/{dataConflict}/resolve', [\App\Http\Controllers\DataValidationController::class, 'resolve'])->name('data-validations.resolve');
@@ -156,6 +157,7 @@ Route::middleware(['auth', 'check.desktop'])->prefix('manage')->group(function (
     Route::get('/profile/{id}/resume', [AdminController::class, 'indexResume'])->name('users.resume');
     Route::get('/profile/{id}/detail', [AdminController::class, 'indexAccount'])->name('users.account');
     Route::put('/profile/{id}/detail', [AdminController::class, 'updateAccount'])->name('users.update.account');
+    Route::post('/profile/{id}/toggle-active', [AdminController::class, 'toggleActive'])->name('users.toggle-active');
     Route::post('/profile/{id}/profile/update', [AdminController::class, 'updateProfile'])->name('users.update.profile');
     Route::post('/profile/{id}/document/create', [AdminController::class, 'storeDocument'])->name('users.document.store');
     Route::post('/profile/{id}/mutation/create', [EmployeeMovementController::class, 'store'])->name('users.mutation.store');

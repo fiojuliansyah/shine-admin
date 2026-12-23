@@ -105,10 +105,10 @@ class ProfileController extends Controller
         $validator = Validator::make($request->all(), [
             'name'     => 'nullable|string|max:255',
             'email'    => ['nullable', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')->ignore(Auth::id())],
-            'nik'      => 'nullable|digits:16',
+            'nik'      => \App\Support\IdentityRules::nik(required: false, ignoreUserId: Auth::id()),
             'phone'    => 'nullable|string|max:20',
             'password' => 'nullable|string|min:6',
-        ], ['nik.digits' => 'NIK KTP wajib 16 digit angka.']);
+        ], \App\Support\IdentityRules::messages());
 
         if ($validator->fails()) {
             return response()->json([

@@ -55,6 +55,14 @@ class MobileLoginController extends Controller
 
     protected function authenticated(Request $request, $user)
     {
+        // Akun nonaktif tidak boleh login (password benar sekalipun)
+        if (! $user->isActiveAccount()) {
+            \Illuminate\Support\Facades\Auth::guard()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            throw \Illuminate\Validation\ValidationException::withMessages([$this->username() => [\App\Models\User::INACTIVE_MESSAGE]]);
+        }
+
         if (! $user->can('view-mobile')) {
             return redirect('/');
         }

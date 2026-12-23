@@ -21,6 +21,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->web(append: [
             \App\Http\Middleware\MarkDownloadComplete::class,
+            \App\Http\Middleware\EnsureAccountActive::class,
+        ]);
+        $middleware->api(append: [
+            \App\Http\Middleware\EnsureAccountActive::class,
         ]);
         // Dibaca JS untuk menutup popup loading setelah download dimulai.
         $middleware->encryptCookies(except: [

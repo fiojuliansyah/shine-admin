@@ -55,12 +55,14 @@ class ApplicantAuthController extends Controller
 
     public function storeRegister(Request $request)
     {
+        \App\Support\IdentityRules::normalize($request, ['nik']);
         $request->validate([
+            'nik' => \App\Support\IdentityRules::nik(),
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'phone' => 'required|string|max:20',
             'password' => 'required|string|min:6|confirmed',
-        ] + Turnstile::rules(), Turnstile::messages() + [
+        ] + Turnstile::rules(), Turnstile::messages() + \App\Support\IdentityRules::messages() + [
             'name.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
@@ -72,6 +74,7 @@ class ApplicantAuthController extends Controller
         ]);
 
         $user = User::create([
+            'nik' => $request->nik,
             'name' => $request->name,
             'email' => strtolower($request->email),
             'phone' => $request->phone,
@@ -108,6 +111,16 @@ class ApplicantAuthController extends Controller
             : ['phone' => $request->login, 'password' => $request->password];
 
         if (Auth::attempt($credentials, $request->remember)) {
+            if (! Auth::user()->isActiveAccount()) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()->with('error', User::INACTIVE_MESSAGE)->withInput($request->only('login'));
+            }
+
+            $request->session()->regenerate();
+
             return redirect()->route('web.applicants.dashboard')->with('success', 'Login berhasil!');
         }
 
@@ -157,6 +170,10 @@ class ApplicantAuthController extends Controller
             if (!$user || !$user->email) {
                 return back()->with('error', 'Nomor WhatsApp tidak terdaftar.')->withInput();
             }
+        }
+
+        if (! $user->isActiveAccount()) {
+            return back()->with('error', User::INACTIVE_MESSAGE)->withInput();
         }
 
         $otp = (string) random_int(100000, 999999);

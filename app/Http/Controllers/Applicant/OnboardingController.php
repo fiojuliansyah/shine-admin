@@ -166,7 +166,7 @@ class OnboardingController extends Controller
         }
 
         $data = $request->validate([
-            'nik' => IdentityRules::nik(),
+            'nik' => IdentityRules::nik(ignoreUserId: $user->id),
             'avatar' => [Rule::requiredIf(blank($user->profile?->avatar_url)), 'nullable'],
             'gender' => ['required', Rule::in(['Laki-Laki', 'Perempuan'])],
             'birth_place' => ['required', 'string', 'max:100'],

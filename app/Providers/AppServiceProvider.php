@@ -33,6 +33,18 @@ class AppServiceProvider extends ServiceProvider
         
         Schema::defaultStringLength(191);
 
+        // Dashboard Direksi: role Direksi / Direktur / App Administrator, atau izin view-director-dashboard.
+        \Illuminate\Support\Facades\Gate::define('view-director-dashboard', function ($user) {
+            if ($user->hasAnyRole(['App Administrator', 'Direksi', 'Direktur'])) {
+                return true;
+            }
+            try {
+                return $user->hasPermissionTo('view-director-dashboard');
+            } catch (\Throwable) {
+                return false; // izin belum dibuat
+            }
+        });
+
         // Pengelola Support Ticket: melihat semua tiket & mengubah status.
         \Illuminate\Support\Facades\Gate::define('manage-support-tickets', fn ($user) => $user->hasRole('App Administrator'));
 

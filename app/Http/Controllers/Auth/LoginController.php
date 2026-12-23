@@ -52,6 +52,14 @@ class LoginController extends Controller
 
     protected function authenticated(Request $request, $user)
     {
+        // Akun nonaktif tidak boleh login (password benar sekalipun)
+        if (! $user->isActiveAccount()) {
+            Auth::guard()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            throw ValidationException::withMessages([$this->username() => [\App\Models\User::INACTIVE_MESSAGE]]);
+        }
+
         if ($user->can('view-desktop')) {
             return redirect()->route('dashboard')
                         ->with('success', 'Selamat datang!');

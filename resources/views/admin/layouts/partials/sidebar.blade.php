@@ -22,6 +22,13 @@
                                 <i class="ti ti-smart-home"></i><span>Dashboard</span>
                             </a>
                         </li>
+                        @can('view-director-dashboard')
+                            <li class="{{ Route::is('dashboard.director') ? 'active' : '' }}">
+                                <a href="{{ route('dashboard.director') }}">
+                                    <i class="ti ti-chart-infographic"></i><span>Dashboard Direksi</span>
+                                </a>
+                            </li>
+                        @endcan
                         <li class="{{ Route::is('support-tickets.*') ? 'active' : '' }}">
                             <a href="{{ route('support-tickets.index') }}">
                                 <i class="ti ti-lifebuoy"></i><span>Support Ticket</span>

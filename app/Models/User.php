@@ -45,7 +45,17 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
+            'deactivated_at' => 'datetime',
         ];
+    }
+
+    public const INACTIVE_MESSAGE = 'Akun Anda dinonaktifkan. Silakan hubungi HRD / admin.';
+
+    /** Akun boleh login? (kolom kosong / belum di-migrate dianggap aktif) */
+    public function isActiveAccount(): bool
+    {
+        return $this->is_active !== false;
     }
 
     public function profile()

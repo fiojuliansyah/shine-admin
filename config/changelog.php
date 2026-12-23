@@ -13,6 +13,24 @@
 
 return [
     [
+        'version' => '2026.12.23b',
+        'date' => '2026-12-23',
+        'title' => 'Validasi NIK pendaftaran & nonaktifkan akun',
+        'items' => [
+            ['type' => 'security', 'text' => 'Daftar pelamar wajib mengisi NIK KTP; NIK yang sudah terdaftar tidak bisa dipakai mendaftar lagi (berlaku juga saat mengubah NIK di profil, wizard, OCR & API).'],
+            ['type' => 'new', 'text' => 'Nonaktifkan / aktifkan akun dari profil pegawai/admin: akun nonaktif tidak bisa login di dashboard, portal, maupun aplikasi mobile, dan langsung dikeluarkan dari semua perangkat.'],
+        ],
+    ],
+    [
+        'version' => '2026.12.23',
+        'date' => '2026-12-23',
+        'title' => 'Dashboard Direksi',
+        'items' => [
+            ['type' => 'new', 'text' => 'Dashboard Direksi: pegawai aktif, masuk, resign, turnover, tren 12 bulan, komposisi per PT & project, jenis kelamin, usia, dan masa kerja — dengan filter PT dan periode.'],
+            ['type' => 'new', 'text' => 'Daftar kontrak yang akan habis (≤ 60 hari) dan yang sudah lewat tanggal, ringkasan rekrutmen, surat, pergerakan karier, serta kualitas data.'],
+        ],
+    ],
+    [
         'version' => '2026.12.17',
         'date' => '2026-12-17',
         'title' => 'Menu Validasi Data',

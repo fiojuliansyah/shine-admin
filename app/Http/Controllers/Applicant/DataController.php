@@ -532,8 +532,9 @@ class DataController extends Controller
 
     public function storeOcr(Request $request)
     {
+        IdentityRules::normalize($request, ['nik']);
         $request->validate([
-            'nik'        => 'required|numeric|digits:16',
+            'nik'        => IdentityRules::nik(ignoreUserId: Auth::id()),
             'name'       => 'required|string|max:255',
             'birth_place'=> 'nullable|string|max:100',
             'birth_date' => 'nullable|string',
@@ -542,7 +543,7 @@ class DataController extends Controller
             'rt_rw'      => 'nullable|string|max:20',
             'kelurahan'  => 'nullable|string|max:100',
             'kecamatan'  => 'nullable|string|max:100',
-        ]);
+        ], IdentityRules::messages());
 
         $user = Auth::user();
 
@@ -590,7 +591,7 @@ class DataController extends Controller
         $input = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'nik' => IdentityRules::nik(),
+            'nik' => IdentityRules::nik(ignoreUserId: $user->id),
             'phone' => ['nullable', 'string', 'max:20'],
             'password' => ['nullable', 'string', 'min:6'],
         ], IdentityRules::messages());

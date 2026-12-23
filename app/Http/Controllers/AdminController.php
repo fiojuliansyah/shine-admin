@@ -72,7 +72,7 @@ class AdminController extends Controller
 
         IdentityRules::normalize($request, ['nik']);
         $request->validate([
-            'nik' => IdentityRules::nik(required: (bool) $user->is_employee),
+            'nik' => IdentityRules::nik(required: (bool) $user->is_employee, ignoreUserId: $user->id),
             'email' => ['nullable', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')->ignore($user->id)],
         ], IdentityRules::messages());
 
@@ -180,6 +180,50 @@ class AdminController extends Controller
         $user->profile()->updateOrCreate(['user_id' => $user->id], $profileData);
 
         return redirect()->back()->with('success', $user->name . ' berhasil diperbarui');
+    }
+
+    /** Nonaktifkan / aktifkan kembali akun (akun nonaktif tidak bisa login di mana pun). */
+    public function toggleActive(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+        $deactivate = $user->isActiveAccount();
+
+        if ($deactivate) {
+            if ((int) $user->id === (int) Auth::id()) {
+                return back()->with('error', 'Anda tidak bisa menonaktifkan akun Anda sendiri.');
+            }
+            if ($user->hasRole('App Administrator') && ! Auth::user()->hasRole('App Administrator')) {
+                return back()->with('error', 'Hanya App Administrator yang bisa menonaktifkan akun App Administrator.');
+            }
+        }
+
+        $data = $request->validate([
+            'reason' => [$deactivate ? 'required' : 'nullable', 'string', 'max:255'],
+        ], ['reason.required' => 'Alasan menonaktifkan akun wajib diisi.']);
+
+        DB::transaction(function () use ($user, $deactivate, $data) {
+            $user->forceFill($deactivate
+                ? ['is_active' => false, 'deactivated_at' => now(), 'deactivated_by' => Auth::id(), 'deactivation_reason' => $data['reason']]
+                : ['is_active' => true, 'deactivated_at' => null, 'deactivated_by' => null, 'deactivation_reason' => null]
+            )->save();
+
+            if ($deactivate) {
+                // Keluarkan dari semua perangkat: token API mobile, sesi web, "ingat saya"
+                $user->tokens()->delete();
+                if (config('session.driver') === 'database') {
+                    DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+                }
+                $user->forceFill(['remember_token' => null])->save();
+            }
+        });
+
+        \Illuminate\Support\Facades\Log::info($deactivate ? 'Akun dinonaktifkan' : 'Akun diaktifkan', [
+            'user_id' => $user->id, 'by' => Auth::id(), 'reason' => $data['reason'] ?? null,
+        ]);
+
+        return back()->with('success', $deactivate
+            ? "Akun {$user->name} dinonaktifkan dan dikeluarkan dari semua perangkat."
+            : "Akun {$user->name} diaktifkan kembali.");
     }
 
     public function storeDocument(Request $request, $id)

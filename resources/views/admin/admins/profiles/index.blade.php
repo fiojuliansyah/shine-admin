@@ -33,6 +33,13 @@
                                         <br>
                                         <br>
                                     @endif
+                                    @unless ($user->isActiveAccount())
+                                        <div class="alert alert-danger py-2 small text-start mb-2">
+                                            <i class="ti ti-lock me-1"></i><strong>Akun nonaktif</strong> &mdash; tidak bisa login.
+                                            @if ($user->deactivation_reason)<br>Alasan: {{ $user->deactivation_reason }}@endif
+                                            @if ($user->deactivated_at)<br><span class="text-muted">sejak {{ $user->deactivated_at->format('d-m-Y H:i') }}</span>@endif
+                                        </div>
+                                    @endunless
                                     @if (!empty($user->getRoleNames()))
                                         @foreach ($user->getRoleNames() as $v)
                                             <span class="badge badge-soft-dark fw-medium me-2">
@@ -106,6 +113,21 @@
                                         <a href="#" class="btn btn-dark w-100" data-bs-toggle="modal"
                                             data-bs-target="#employeeModal"><i class="ti ti-edit me-1"></i>Edit Info</a>
                                     </div>
+                                    @if ($user->id !== auth()->id())
+                                        <div class="mt-2">
+                                            @if ($user->isActiveAccount())
+                                                <button type="button" class="btn btn-outline-danger w-100" data-bs-toggle="modal" data-bs-target="#deactivateModal">
+                                                    <i class="ti ti-lock me-1"></i>Nonaktifkan Akun
+                                                </button>
+                                            @else
+                                                <form action="{{ route('users.toggle-active', $user->id) }}" method="POST"
+                                                    data-confirm="Aktifkan kembali akun {{ $user->name }}? Pengguna bisa login lagi." data-confirm-title="Aktifkan Akun">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-outline-success w-100"><i class="ti ti-lock-open me-1"></i>Aktifkan Akun</button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -1038,6 +1060,31 @@
                                 data-bs-dismiss="modal">Cancel</button>
                             <button type="submit" class="btn btn-primary">Save</button>
                         </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="deactivateModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form action="{{ route('users.toggle-active', $user->id) }}" method="POST" data-loading-text="Menonaktifkan akun...">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="ti ti-lock me-1 text-danger"></i>Nonaktifkan Akun</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small mb-3">
+                            <strong>{{ $user->name }}</strong> tidak akan bisa login di dashboard manage, portal pelamar/karyawan,
+                            maupun aplikasi mobile, dan langsung dikeluarkan dari semua perangkat. Data & surat tetap tersimpan.
+                        </p>
+                        <label class="form-label">Alasan <span class="text-danger">*</span></label>
+                        <input type="text" name="reason" class="form-control" maxlength="255" required placeholder="Mis. resign, kontrak berakhir, akun dobel">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-danger"><i class="ti ti-lock me-1"></i>Nonaktifkan</button>
                     </div>
                 </form>
             </div>

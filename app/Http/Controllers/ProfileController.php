@@ -46,7 +46,7 @@ class ProfileController extends Controller
 
         IdentityRules::normalize($request, ['nik']);
         $request->validate([
-            'nik' => IdentityRules::nik(required: (bool) $user->is_employee),
+            'nik' => IdentityRules::nik(required: (bool) $user->is_employee, ignoreUserId: $user->id),
             'email' => ['nullable', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')->ignore($user->id)],
         ], IdentityRules::messages());
 

@@ -41,6 +41,13 @@ class AuthController extends Controller
             ], 401);
         }
 
+        if (! $user->isActiveAccount()) {
+            return response()->json([
+                'status' => false,
+                'message' => User::INACTIVE_MESSAGE,
+            ], 403);
+        }
+
         $token = $user->createToken('auth_token')->plainTextToken;
 
 

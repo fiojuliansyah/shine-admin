@@ -26,9 +26,17 @@ class IdentityRules
         $request->merge($clean);
     }
 
-    public static function nik(bool $required = true): array
+    /**
+     * NIK KTP: 16 digit & belum dipakai akun lain (satu NIK = satu akun).
+     * $ignoreUserId = akun yang sedang diedit (NIK miliknya sendiri boleh).
+     */
+    public static function nik(bool $required = true, ?int $ignoreUserId = null): array
     {
-        return [$required ? 'required' : 'nullable', 'digits:16'];
+        return [
+            $required ? 'required' : 'nullable',
+            'digits:16',
+            \Illuminate\Validation\Rule::unique('users', 'nik')->ignore($ignoreUserId),
+        ];
     }
 
     public static function kk(): array
@@ -63,6 +71,7 @@ class IdentityRules
         return [
             'nik.required' => 'NIK KTP wajib diisi.',
             'nik.digits' => 'NIK KTP wajib 16 digit angka (tidak boleh lebih atau kurang).',
+            'nik.unique' => 'NIK KTP ini sudah terdaftar pada akun lain. Silakan masuk dengan akun tersebut atau hubungi HRD bila merasa belum pernah mendaftar.',
             'no_kk.required' => 'No Kartu Keluarga wajib diisi.',
             'no_kk.digits' => 'No Kartu Keluarga wajib 16 digit angka.',
             'npwp_number.required' => 'No NPWP wajib diisi.',

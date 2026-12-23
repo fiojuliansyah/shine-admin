@@ -27,6 +27,17 @@
                                             <p class="mb-0">Mohon masukan data yang sebenar-benarnya!</p>
                                         </div>
                                         <div class="mb-3">
+                                            <label class="form-label">NIK KTP</label>
+                                            <div class="input-group">
+                                                <input type="text" name="nik" class="form-control border-end-0" placeholder="16 digit sesuai KTP"
+                                                    inputmode="numeric" maxlength="20" value="{{ old('nik') }}" required>
+                                                <span class="input-group-text border-start-0">
+                                                    <i class="ti ti-id"></i>
+                                                </span>
+                                            </div>
+                                            <small class="text-muted">Satu NIK hanya untuk satu akun.</small>
+                                        </div>
+                                        <div class="mb-3">
                                             <label class="form-label">Nama</label>
                                             <div class="input-group">
                                                 <input type="text" name="name" class="form-control border-end-0" placeholder="User Pelamar" value="{{ old('name') }}" required>
